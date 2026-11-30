@@ -114,6 +114,7 @@
           if (pco%wb_lsu%m == "y") then
             ruwb_m(ilsu)%sw_final = ruwb_d(ilsu)%sw_final
             ruwb_m(ilsu)%sno_final = ruwb_d(ilsu)%sno_final
+            ruwb_m(ilsu)%canopy_stor = ruwb_d(ilsu)%canopy_stor
             write (2141,100) time%day, time%mo, time%day_mo, time%yrc, ilsu, ob(iob)%gis_id, lsu_out(ilsu)%name, ruwb_m(ilsu)
             if (pco%csvout == "y") then 
               write (2145,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, &
@@ -169,6 +170,7 @@
            if (pco%wb_lsu%y == "y") then
              ruwb_y(ilsu)%sw_final = ruwb_d(ilsu)%sw_final
              ruwb_y(ilsu)%sno_final = ruwb_d(ilsu)%sno_final
+             ruwb_y(ilsu)%canopy_stor = ruwb_d(ilsu)%canopy_stor
              write (2142,100) time%day, time%mo, time%day_mo, time%yrc, ilsu, ob(iob)%gis_id, lsu_out(ilsu)%name, ruwb_y(ilsu)
              if (pco%csvout == "y") then 
                write (2146,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, &
@@ -222,7 +224,7 @@
         ruwb_a(ilsu)%sw_final = ruwb_d(ilsu)%sw_final
         ruwb_a(ilsu)%sno_init = sno_init
         ruwb_a(ilsu)%sno_final = ruwb_d(ilsu)%sno_final
-        
+        ruwb_a(ilsu)%canopy_stor = ruwb_d(ilsu)%canopy_stor
         write (2143,100) time%day, time%mo, time%day_mo, time%yrc, ilsu, ob(iob)%gis_id, lsu_out(ilsu)%name, ruwb_a(ilsu)
         if (pco%csvout == "y") then 
           write (2147,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, ilsu, ob(iob)%gis_id, lsu_out(ilsu)%name, ruwb_a(ilsu)
@@ -256,7 +258,7 @@
       
       return
       
-100   format (1x,4i6,i7,i8,2x,a,42f12.3)
+100   format (1x,4i6,i7,i8,2x,a,45f12.3)
 102   format (1x,4i6,i7,i8,2x,a,40f12.3)
 !103   format (4i6,i8,a,2x,a,6f12.3,29f17.3)
 103   format (4i6,i7,i8,2x,a,4f12.3,23f17.3)

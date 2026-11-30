@@ -142,7 +142,7 @@
         character(len=1) :: m = "n"
         character(len=1) :: y = "n"
         character(len=1) :: a = "n"
-        logical :: already_read_in
+        logical :: already_read_in = .false.
       end type print_interval
       
       type basin_print_codes
@@ -176,6 +176,7 @@
         character(len=1) :: hydcon = "n"         !!  hydrograph connect output file (hydcon.out)
         character(len=1) :: fdcout = "n"         !!  flow duration curve output n=no print; avann=print; NOT ACTIVE
       ! BASIN
+        type(print_interval) :: crop_bsn        !!  basin crop yield output
         type(print_interval) :: wb_bsn          !!  water balance BASIN output
         type(print_interval) :: nb_bsn          !!  nutrient balance BASIN output
         type(print_interval) :: ls_bsn          !!  losses BASIN output
