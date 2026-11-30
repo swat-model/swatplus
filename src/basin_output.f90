@@ -109,6 +109,7 @@
           if (pco%wb_bsn%m == "y") then
             bwb_m%sw_final = bwb_d%sw_final
             bwb_m%sno_final = bwb_d%sno_final
+            bwb_m%canopy_stor = bwb_d%canopy_stor
             write (2051,100) time%day, time%mo, time%day_mo, time%yrc, "       1", "       1", bsn%name, bwb_m
             if (pco%csvout == "y") then 
               write (2055,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, "       1", "       1", bsn%name, bwb_m
@@ -161,6 +162,7 @@
            if (pco%wb_bsn%y == "y") then
              bwb_y%sw_final = bwb_d%sw_final
              bwb_y%sno_final = bwb_d%sno_final
+             bwb_y%canopy_stor = bwb_d%canopy_stor
              write (2052,100) time%day, time%mo, time%day_mo, time%yrc, "       1", "       1", bsn%name, bwb_y
              if (pco%csvout == "y") then 
                 write (2056,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, "       1", "       1", bsn%name, bwb_y
@@ -210,7 +212,7 @@
         bwb_a%sw_final = bwb_d%sw_final
         bwb_a%sno_init = sno_init
         bwb_a%sno_final = bwb_d%sno_final
-
+        bwb_a%canopy_stor = bwb_d%canopy_stor
         if (pco%wb_bsn%a == "y") then
         write (2053,103) time%day, time%mo, time%day_mo, time%yrc, "       1", "       1", bsn%name, bwb_a, cal_sim, cal_adj
         if (pco%csvout == "y") then 
@@ -252,8 +254,8 @@
       
       return
 
-100   format (4i6,2a,2x,a16,42f12.3) 
-103   format (4i6,2x,2a,2x,a16,42f12.3,a,f17.3)
+100   format (4i6,2a,2x,a16,45f12.3)
+103   format (4i6,2x,2a,2x,a16,45f12.3,a,f17.3)
 104   format (4i6,2a,2x,a16,4f12.3,23f17.3)
        
       end subroutine basin_output

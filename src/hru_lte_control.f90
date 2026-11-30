@@ -366,7 +366,8 @@
           cnv = ob(icmd)%area_ha * 1000.
           
          !   output_waterbal - SWAT-DEG0140
-        hltwb_d(isd)%precip = precip             
+        hltwb_d(isd)%precip = precip
+        hltwb_d(isd)%throughfall = precip
         hltwb_d(isd)%snofall = snowfall     
         hltwb_d(isd)%snomlt = snowmelt           
         hltwb_d(isd)%surq_gen = runoff   
