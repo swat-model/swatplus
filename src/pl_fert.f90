@@ -31,7 +31,6 @@
       logical :: organic_flag
 
       organic_flag = .false.
-      org_frt%m = 0.
       org_frt%n = 0.
       org_frt%p = 0.
 
@@ -47,19 +46,11 @@
       endif
         
       if (organic_flag) then
-        !! NO CARBON IS CALCULATED HERE, deliberately.  fertilizer.frt carries
-        !! fminn, fminp, forgn, forgp and fnh3n and nothing else - there is no
-        !! carbon fraction in the file, so any carbon derived from it is invented.
-        !! the previous form was
-        !!    org_frt%c = forgn * frt_kg * 10.0    ! assume 10:1 C:N
-        !! which is a fair central estimate for real manure (manure_om.frt has a
-        !! median C:orgN of 11.5:1) but is a category error for the synthetic
-        !! entries, where forgn is the slow-release share of a pure-N product and
-        !! not organic matter at all: ceap_h_n is fminn 0.41 + forgn 0.59 = 1.00,
-        !! and 10:1 hands it 5.9 kg C per kg applied - several times the mass
-        !! actually spread on the field.  fert_parm_read names the suspect
-        !! entries at startup.
-        org_frt%m = frt_kg
+        !    org_frt%c = forgn * frt_kg * 10.0    ! FG - removed because
+                                                  ! fertilizer.frt is now only 
+                                                  ! for synthetic fertilizer. 
+                                                  ! No carbon should
+                                                  ! be estimated
         org_frt%n = fertdb(ifrt)%forgn * frt_kg
         org_frt%p = fertdb(ifrt)%forgp * frt_kg
       endif
@@ -86,11 +77,9 @@
         soil1(j)%tot(l)%p = soil1(j)%tot(l)%p + rtof * fr_ly * frt_kg *     &
                        fertdb(ifrt)%forgp
 
-        !! for stable carbon - add n and p to active humus pool
-        !! NOTE: cswat==0 branch only; the abg/blg split is not used here (no CENTURY lignin
-        !! partitioning on this path), so incorporated manure N/P is placed in abg purely for
-        !! type-correctness. Origin is immaterial to cswat==0 results. Revisit if manure ever
-        !! needs an origin under the CENTURY path (cswat==2).
+        ! for stable carbon - add n and p to active humus pool
+        ! FG for cswat==0 branch only; the abg/blg split is not used here (no CENTURY lignin
+        ! partitioning on this path)
         if (bsn_cc%cswat == 0) then
           soil1(j)%pl(1)%rsd(l)%abg%n = soil1(j)%pl(1)%rsd(l)%abg%n + rtof * fr_ly *            &
                        frt_kg * fertdb(ifrt)%forgn
@@ -98,27 +87,18 @@
                        fertdb(ifrt)%forgp
           soil1(j)%hact(l)%n = soil1(j)%hact(l)%n + (1. - rtof) * fr_ly *               &
                        frt_kg * fertdb(ifrt)%forgn
-          soil1(j)%hact(l)%p = soil1(j)%hsta(l)%p + (1. - rtof) * fr_ly * frt_kg *      &
+          ! FG - changed because hact should be added to previouse hact not the
+          ! previous hsta added hact
+          ! soil1(j)%hact(l)%p = soil1(j)%hsta(l)%p + (1. - rtof) * fr_ly * frt_kg *      &
+          !             fertdb(ifrt)%forgp
+          soil1(j)%hact(l)%p = soil1(j)%hact(l)%p + (1. - rtof) * fr_ly * frt_kg *      &
                        fertdb(ifrt)%forgp
         end if
         
-        !! for SWAT-C put the organic N and P in the slow humus pool
+        ! for SWAT-C put the organic N and P in the slow humus pool
         if ((bsn_cc%cswat == 2 ) .and. organic_flag) then
           
-          !! all of it, not an rtof split: the metabolic and structural litter
-          !! pools cannot be filled without a carbon amount to partition, and
-          !! meta_fr was itself derived from the invented carbon.  slow humus is
-          !! also the least distorting home for nitrogen that arrives with no
-          !! carbon - on the IA-Ames fixture hs%n is ~4118 kg/ha, so a 60 kg/ha
-          !! application moves it 1.5%, where the same amount into metabolic
-          !! (0.57 kg/ha) would be four orders of magnitude.
-          !!
-          !! the residual cost is real and deliberate: humus C:N drifts down a
-          !! little with each organic fertilizer application, because the N is
-          !! represented and its carbon is not.  that is an honest omission
-          !! rather than a fabricated number.  the fix for a dataset that means
-          !! manure is to move those entries into manure_om.frt (which does
-          !! carry fcbn) and apply them with a "manu" operation.
+          ! FG all the n and p go into the respective slow pools.
           soil1(j)%hs(l)%n = soil1(j)%hs(l)%n + fr_ly * org_frt%n
           soil1(j)%hs(l)%p = soil1(j)%hs(l)%p + fr_ly * org_frt%p
           
