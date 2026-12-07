@@ -1876,6 +1876,10 @@
           allocate(gw_sol_ss_yr(i)%solute(gw_nsolute))
 					allocate(gw_sol_ss_aa(i)%solute(gw_nsolute))
 				enddo
+        !grid totals for monthly, yearly and average annual solute output
+        allocate(gw_sol_grid_mo%solute(gw_nsolute))
+        allocate(gw_sol_grid_yr%solute(gw_nsolute))
+        allocate(gw_sol_grid_aa%solute(gw_nsolute))
 				!zero out to begin simulation
 				do i=1,ncell
 					do j=1,gw_nsolute
