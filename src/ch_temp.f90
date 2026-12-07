@@ -27,7 +27,7 @@
       use calibration_data_module
       use time_module
       use channel_velocity_module
-			use gwflow_module, only : gw_rho,gw_cp
+      use gwflow_module, only : gw_rho,gw_cp,gw_heat_flag
 
       implicit none
       
@@ -334,7 +334,9 @@
       surf_contr = sur_lat_coef * (surf_lag_coef * t_surf) * q_ru_surf 
 
     !  mixing of components
-      if(bsn_cc%gwflow == 1) then !groundwater contribution handled in gwflow subroutines
+      !! gwflow with heat transport: mix the land-phase heat into the channel heat from gwflow (rtb);
+      !! gwflow without heat: groundwater contribution handled in gwflow subroutines
+      if(bsn_cc%gwflow == 1 .and. gw_heat_flag == 1) then
 				chan_temp = ht1%temp
 				chan_heat = ht1%temp * gw_rho * gw_cp * ht1%flo
 				heat_flux_snow = sno_coef * (surf_lag_coef * t_sno) * gw_rho * gw_cp * (q_ru_sno*86400.)
@@ -345,9 +347,11 @@
 				  ht1%temp = chan_heat / (gw_rho * gw_cp * ht1%flo)
 				endif
 			  tw_local = ht1%temp
-			else
-			  tw_local = (sno_contr + gw_contr + lat_contr + surf_contr) / q_ru_wyld
-			endif
+      else if(bsn_cc%gwflow == 1) then
+          tw_local = (sno_contr + lat_contr + surf_contr) / q_ru_wyld
+      else
+          tw_local = (sno_contr + gw_contr + lat_contr + surf_contr) / q_ru_wyld
+      endif
              
       if (abs(tw_local - tw_local_prev) > 5) then           ! difference of tmp between two days cannot be larger than 5 degrees - plausibility check for high peaks presumably resulting from routing errors
           tw_local = 5.0 + 0.75 * w%tave

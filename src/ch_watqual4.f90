@@ -108,14 +108,14 @@
       ht3%dox = 1000. * ht1%dox / ht1%flo
 
 
-      !! calculate temperature in stream Stefan and Preudhomme. 1993.  Stream temperature estimation 
-      !! from air temperature.  Water Res. Bull. p. 27-45 SWAT manual equation 2.3.13
       !! rtb: use updated water temperature, only for gwflow models with heat transport;
       !! other models keep the air temperature estimate until ch_temp gives stable
-      !! temperatures at low flow
+      !! temperatures at low flow (ch_temp still runs for all models)
       if (bsn_cc%gwflow == 1 .and. gw_heat_flag == 1) then
         wtmp = ht1%temp
       else
+        !! calculate temperature in stream Stefan and Preudhomme. 1993.  Stream temperature estimation 
+        !! from air temperature.  Water Res. Bull. p. 27-45 SWAT manual equation 2.3.13
         wtmp = 5.0 + 0.75 * wst(iwst)%weat%tave
       end if
       if (wtmp <= 0.) wtmp = 0.1

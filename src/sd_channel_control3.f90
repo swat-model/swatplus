@@ -110,14 +110,15 @@
       ht1%temp = 5.0 + 0.75 * wst(iwst)%weat%tave
       wtemp = 5.0 + 0.75 * wst(iwst)%weat%tave
 
-      !rtb: use stored water temperature (calculated in ch_temp)
+      !rtb: use the previous day's stored water temperature (calculated in ch_temp)
       !! only for gwflow models with heat transport; other models keep the air temperature
       !! estimate above until ch_temp gives stable temperatures at low flow
+      !! (ch_temp still runs for all models)
       if (bsn_cc%gwflow == 1 .and. gw_heat_flag == 1) then
         ht1%temp = ch_stor(ich)%temp
         wtemp = ch_stor(ich)%temp
       end if
-			
+
       if (sd_ch(ich)%msk%nsteps == 1) then
         ob(icmd)%tsin(1) = ht1%flo
 			end if
