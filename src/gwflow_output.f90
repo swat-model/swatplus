@@ -2455,7 +2455,7 @@
       gw_heat_grid_aa%canl = gw_heat_grid_aa%canl / nbyr_r
       gw_heat_grid_aa%fpln = gw_heat_grid_aa%fpln / nbyr_r
       gw_heat_grid_aa%pond = gw_heat_grid_aa%pond / nbyr_r
-      if(gwflag_aa == 1) then
+      if(gwflag_aa == 1 .and. gw_heat_flag == 1) then
         write(out_heatbal_aa,8100) time%day,time%mo,time%day_mo, &
           time%yrc,"       1","       1",bsn%name, &
           gw_heat_grid_aa%chng, &
