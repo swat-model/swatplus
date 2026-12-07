@@ -2320,8 +2320,7 @@
       real, allocatable :: temp_array(:)
       external :: gwflow_write_cell_array
 
-      !--- only execute on the last day of the simulation ---
-      if(time%yrc /= time%yrc_end .or. time%day /= time%day_end) return
+      !--- called by gwflow_simulate on the last day of the simulation (time%end_sim == 1) ---
 
       nbyr_r = real(time%nbyr)
       allocate(temp_array(ncell))
