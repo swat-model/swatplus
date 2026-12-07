@@ -268,21 +268,34 @@
         if(pco%gwflow_wb%a == 'y') gwflag_aa  = 1
         write(out_gw,*) '          print.prt gwflow_wb overrides gwflow.input flags'
       endif
+      !heat and solute balance output follow the water balance flags unless print.prt lists them
+      gwflag_heat_day = gwflag_day; gwflag_heat_mon = gwflag_mon
+      gwflag_heat_yr = gwflag_yr; gwflag_heat_aa = gwflag_aa
+      gwflag_solute_day = gwflag_day; gwflag_solute_mon = gwflag_mon
+      gwflag_solute_yr = gwflag_yr; gwflag_solute_aa = gwflag_aa
       if(pco%gwflow_obs%already_read_in) then
-        gwflag_obs = 0
-        if(pco%gwflow_obs%d == 'y') gwflag_obs = 1
+        gwflag_obs_day = 0; gwflag_obs_mon = 0; gwflag_obs_yr = 0; gwflag_obs_aa = 0
+        if(pco%gwflow_obs%d == 'y') gwflag_obs_day = 1
+        if(pco%gwflow_obs%m == 'y') gwflag_obs_mon = 1
+        if(pco%gwflow_obs%y == 'y') gwflag_obs_yr  = 1
+        if(pco%gwflow_obs%a == 'y') gwflag_obs_aa  = 1
+        gwflag_obs = max(gwflag_obs_day, gwflag_obs_mon, gwflag_obs_yr, gwflag_obs_aa)
         write(out_gw,*) '          print.prt gwflow_obs controls observation well output'
       endif
       if(pco%gwflow_heat%already_read_in) then
-        gwflag_heat = 0
-        if(pco%gwflow_heat%d == 'y' .or. pco%gwflow_heat%y == 'y' .or. &
-           pco%gwflow_heat%a == 'y') gwflag_heat = 1
+        gwflag_heat_day = 0; gwflag_heat_mon = 0; gwflag_heat_yr = 0; gwflag_heat_aa = 0
+        if(pco%gwflow_heat%d == 'y') gwflag_heat_day = 1
+        if(pco%gwflow_heat%m == 'y') gwflag_heat_mon = 1
+        if(pco%gwflow_heat%y == 'y') gwflag_heat_yr  = 1
+        if(pco%gwflow_heat%a == 'y') gwflag_heat_aa  = 1
         write(out_gw,*) '          print.prt gwflow_heat controls heat balance output'
       endif
       if(pco%gwflow_solute%already_read_in) then
-        gwflag_solute = 0
-        if(pco%gwflow_solute%d == 'y' .or. pco%gwflow_solute%m == 'y' .or. &
-           pco%gwflow_solute%y == 'y' .or. pco%gwflow_solute%a == 'y') gwflag_solute = 1
+        gwflag_solute_day = 0; gwflag_solute_mon = 0; gwflag_solute_yr = 0; gwflag_solute_aa = 0
+        if(pco%gwflow_solute%d == 'y') gwflag_solute_day = 1
+        if(pco%gwflow_solute%m == 'y') gwflag_solute_mon = 1
+        if(pco%gwflow_solute%y == 'y') gwflag_solute_yr  = 1
+        if(pco%gwflow_solute%a == 'y') gwflag_solute_aa  = 1
         write(out_gw,*) '          print.prt gwflow_solute controls solute balance output'
       endif
       if(pco%gwflow_flux%already_read_in) then
@@ -614,8 +627,8 @@
         end select
       enddo
       close(in_gw)
-      !open file for writing out daily head values
-      if(gwflag_obs == 1) then
+      !open files for writing out observation well values
+      if(gwflag_obs_day == 1) then
         open(out_gwobs,file='gwflow_obs_day.txt')
         write(out_gwobs,*) 'gwflow observation well daily output (-99 = not simulated)'
         write(out_gwobs,'(4a6,2a8,a18,5a13)') &
@@ -623,6 +636,8 @@
           'head','wt_depth','temperature','no3','p'
         write(out_gwobs,'(4a6,2a8,a18,5a13)') &
           '','','','','','','','m','m','degC','mg/L','mg/L'
+      endif
+      if(gwflag_obs_mon == 1) then
         open(out_gwobs_mon,file='gwflow_obs_mon.txt')
         write(out_gwobs_mon,*) 'gwflow observation well monthly avg (-99 = not simulated)'
         write(out_gwobs_mon,'(4a6,2a8,a18,5a13)') &
@@ -630,6 +645,8 @@
           'head','wt_depth','temperature','no3','p'
         write(out_gwobs_mon,'(4a6,2a8,a18,5a13)') &
           '','','','','','','','m','m','degC','mg/L','mg/L'
+      endif
+      if(gwflag_obs_yr == 1) then
         open(out_gwobs_yr,file='gwflow_obs_yr.txt')
         write(out_gwobs_yr,*) 'gwflow observation well annual avg (-99 = not simulated)'
         write(out_gwobs_yr,'(4a6,2a8,a18,5a13)') &
@@ -637,6 +654,8 @@
           'head','wt_depth','temperature','no3','p'
         write(out_gwobs_yr,'(4a6,2a8,a18,5a13)') &
           '','','','','','','','m','m','degC','mg/L','mg/L'
+      endif
+      if(gwflag_obs_aa == 1) then
         open(out_gwobs_aa,file='gwflow_obs_aa.txt')
         write(out_gwobs_aa,*) 'gwflow observation well avg annual (-99 = not simulated)'
         write(out_gwobs_aa,'(4a6,2a8,a18,5a13)') &

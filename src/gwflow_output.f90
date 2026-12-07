@@ -149,7 +149,7 @@
       write(out_gw,*) '     initialize groundwater heat balance files and arrays'
 
       !open file to track daily groundwater heat balance
-      if(gwflag_day.eq.1) then
+      if(gwflag_heat_day.eq.1) then
         open(out_heatbal_dy,file='gwflow_basin_heat_day.txt')
         write(out_heatbal_dy,*) 'Groundwater watershed-wide heat fluxes for each day (MJ)'
         write(out_heatbal_dy,8000) 'jday','mon','day','yr','unit','gis_id', &
@@ -163,7 +163,7 @@
 			endif
       
 			!open file to track monthly groundwater heat balance
-      if(gwflag_mon.eq.1) then
+      if(gwflag_heat_mon.eq.1) then
         open(out_heatbal_mon,file='gwflow_basin_heat_mon.txt')
         write(out_heatbal_mon,*) 'Groundwater watershed-wide heat fluxes for each month (MJ)'
         write(out_heatbal_mon,8000) 'jday','mon','day','yr','unit','gis_id', &
@@ -177,7 +177,7 @@
       endif
 			
       !open file to track yearly groundwater heat balance
-      if(gwflag_yr.eq.1) then
+      if(gwflag_heat_yr.eq.1) then
         open(out_heatbal_yr,file='gwflow_basin_heat_yr.txt')
         write(out_heatbal_yr,*) 'Groundwater watershed-wide heat fluxes for each year (MJ)'
         write(out_heatbal_yr,8000) 'jday','mon','day','yr','unit','gis_id', &
@@ -191,7 +191,7 @@
       endif
 
       !open file to write out average annual groundwater heat balance
-      if(gwflag_aa.eq.1) then
+      if(gwflag_heat_aa.eq.1) then
         open(out_heatbal_aa,file='gwflow_basin_heat_aa.txt')
         write(out_heatbal_aa,*) 'Groundwater watershed-wide heat fluxes average annual (MJ)'
         write(out_heatbal_aa,8000) 'jday','mon','day','yr','unit','gis_id', &
@@ -215,7 +215,7 @@
         do n=1,gw_nsolute
 
           !daily solute mass balance
-          if(gwflag_day.eq.1) then
+          if(gwflag_solute_day.eq.1) then
             !prepare solute mass balance output files (daily output)
             file_name(1) = 'gwflow_basin_sol_no3_day.txt'
             file_name(2) = 'gwflow_basin_sol_p_day.txt'
@@ -247,7 +247,7 @@
           endif
 
           !monthly solute mass balance
-          if(gwflag_mon.eq.1) then
+          if(gwflag_solute_mon.eq.1) then
             !prepare solute mass balance output files (monthly output)
             file_name(1) = 'gwflow_basin_sol_no3_mon.txt'
             file_name(2) = 'gwflow_basin_sol_p_mon.txt'
@@ -278,7 +278,7 @@
           endif
 
           !yearly solute mass balance
-          if(gwflag_yr.eq.1) then
+          if(gwflag_solute_yr.eq.1) then
             !prepare solute mass balance output files (yearly output)
             file_name(1) = 'gwflow_basin_sol_no3_yr.txt'
             file_name(2) = 'gwflow_basin_sol_p_yr.txt'
@@ -309,7 +309,7 @@
           endif
 
           !average annual solute mass balance
-          if(gwflag_aa.eq.1) then
+          if(gwflag_solute_aa.eq.1) then
             !prepare solute mass balance output files (average annual output)
             file_name(1) = 'gwflow_basin_sol_no3_aa.txt'
             file_name(2) = 'gwflow_basin_sol_p_aa.txt'
@@ -647,7 +647,7 @@
           enddo
         endif
       enddo
-      if(gwflag_obs == 1) then
+      if(gwflag_obs_day == 1) then
         do k=1,gw_num_obs_wells
           obs_temp = -99.
           obs_no3 = -99.
@@ -977,7 +977,7 @@
         heat_canl_grid = heat_canl_grid / 1000000.
         heat_fpln_grid = heat_fpln_grid / 1000000.
         heat_pond_grid = heat_pond_grid / 1000000.
-        if(gwflag_day == 1) then
+        if(gwflag_heat_day == 1) then
           write(out_heatbal_dy,8100) time%day,time%mo,time%day_mo, &
             time%yrc,"       1","       1",bsn%name,gw_time_step, &
             heat_hbef_grid,heat_haft_grid,heat_rech_grid,heat_gwet_grid, &
@@ -1109,7 +1109,7 @@
                                sol_grid_resv + sol_grid_wetl + sol_grid_canl + sol_grid_fpln + sol_grid_pond) / sol_grid_maft)) * 100
           endif
           !print out daily values for the solute
-          if(gwflag_day == 1) then
+          if(gwflag_solute_day == 1) then
             write(out_solbal_dy+s,8100) time%day,time%mo,time%day_mo, &
               time%yrc,"       1","       1",bsn%name,gw_time_step, &
               sol_grid_mbef,sol_grid_maft,sol_grid_rech,sol_grid_gwsw,sol_grid_swgw, &
@@ -1475,7 +1475,7 @@
         endif
 
         !--- obs well monthly output ---
-        if(gwflag_obs == 1 .and. gw_num_obs_wells > 0) then
+        if(gwflag_obs_mon == 1 .and. gw_num_obs_wells > 0) then
           do k=1,gw_num_obs_wells
             i = gw_obs_cells(k)
             obs_temp = -99.; obs_no3 = -99.; obs_p = -99.
@@ -1612,7 +1612,7 @@
 
 				!heat values (basin) ------------------------------------------------------------
 				if(gw_heat_flag == 1) then
-					if(gwflag_mon == 1) then
+					if(gwflag_heat_mon == 1) then
 						write(out_heatbal_mon,8100) time%day,time%mo,time%day_mo, &
               time%yrc,"       1","       1",bsn%name, &
               gw_heat_grid_mo%chng, &
@@ -1657,7 +1657,7 @@
         !solute mass values (basin) -----------------------------------------------------
         if(gw_solute_flag == 1) then
           do s=1,gw_nsolute
-            if(gwflag_mon == 1) then
+            if(gwflag_solute_mon == 1) then
               write(out_solbal_mo+s,8100) time%day,time%mo,time%day_mo, &
                 time%yrc,"       1","       1",bsn%name, &
                 gw_sol_grid_mo%solute(s)%chng, &
@@ -1989,7 +1989,7 @@
 			endif
       
       !--- obs well yearly output + AA accumulation ---
-      if(gwflag_obs == 1 .and. gw_num_obs_wells > 0) then
+      if(gwflag_obs_yr == 1 .and. gw_num_obs_wells > 0) then
         do k=1,gw_num_obs_wells
           i = gw_obs_cells(k)
           obs_temp = -99.; obs_no3 = -99.; obs_p = -99.
@@ -2147,7 +2147,7 @@
 
       !heat flux values (basin) -----------------------------------------------------------------
       if(gw_heat_flag == 1) then
-        if(gwflag_yr == 1) then
+        if(gwflag_heat_yr == 1) then
           write(out_heatbal_yr,8100) time%day,time%mo,time%day_mo, &
             time%yrc,"       1","       1",bsn%name, &
             gw_heat_grid_yr%chng, &
@@ -2192,7 +2192,7 @@
       !solute mass values (basin) ---------------------------------------------------------------
       if(gw_solute_flag == 1) then
         do s=1,gw_nsolute
-          if(gwflag_yr == 1) then
+          if(gwflag_solute_yr == 1) then
             write(out_solbal_yr+s,8100) time%day,time%mo,time%day_mo, &
               time%yrc,"       1","       1",bsn%name, &
               gw_sol_grid_yr%solute(s)%chng, &
@@ -2287,7 +2287,7 @@
       allocate(temp_array(ncell))
 
       !--- obs well average annual output ---
-      if(gwflag_obs == 1 .and. gw_num_obs_wells > 0) then
+      if(gwflag_obs_aa == 1 .and. gw_num_obs_wells > 0) then
         do k=1,gw_num_obs_wells
           i = gw_obs_cells(k)
           obs_temp = -99.; obs_no3 = -99.; obs_p = -99.
@@ -2455,7 +2455,7 @@
       gw_heat_grid_aa%canl = gw_heat_grid_aa%canl / nbyr_r
       gw_heat_grid_aa%fpln = gw_heat_grid_aa%fpln / nbyr_r
       gw_heat_grid_aa%pond = gw_heat_grid_aa%pond / nbyr_r
-      if(gwflag_aa == 1 .and. gw_heat_flag == 1) then
+      if(gwflag_heat_aa == 1 .and. gw_heat_flag == 1) then
         write(out_heatbal_aa,8100) time%day,time%mo,time%day_mo, &
           time%yrc,"       1","       1",bsn%name, &
           gw_heat_grid_aa%chng, &
@@ -2501,7 +2501,7 @@
           gw_sol_grid_aa%solute(s)%rcto = gw_sol_grid_aa%solute(s)%rcto / nbyr_r
           gw_sol_grid_aa%solute(s)%minl = gw_sol_grid_aa%solute(s)%minl / nbyr_r
           gw_sol_grid_aa%solute(s)%sorb = gw_sol_grid_aa%solute(s)%sorb / nbyr_r
-          if(gwflag_aa == 1) then
+          if(gwflag_solute_aa == 1) then
             write(out_solbal_aa+s,8100) time%day,time%mo,time%day_mo, &
               time%yrc,"       1","       1",bsn%name, &
               gw_sol_grid_aa%solute(s)%chng, &
