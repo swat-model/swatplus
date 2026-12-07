@@ -170,7 +170,8 @@
       integer, dimension (:), allocatable :: gw_bound_near  !           |nearest active cell to each boundary cell
       real, dimension (:), allocatable :: gw_bound_dist     !m          |distance of nearest active cell to each boundary cell
       real, dimension (:), allocatable :: gwflow_perc       !     |      
-      real, dimension (:), allocatable :: gw_delay          !           |
+      real, dimension (:), allocatable :: gw_delay          !           |HRU recharge decay coefficient
+      real, dimension (:), allocatable :: gw_delay_days     !days       |HRU recharge delay before conversion
       real, dimension (:), allocatable :: gw_rech           !           |
       real, dimension (:), allocatable :: delay             !           |
             
@@ -347,7 +348,6 @@
       integer :: gw_canal_ncells_out = 0                 !     |number of cells connected to canals that receive outside water
       real, allocatable :: canal_out_info(:,:)           !     |characteristics for canals that receive outside water
       real, allocatable :: canal_out_conc(:)             !     |solute concentration in canals that receive outside water
-      !temporary: diversion water quality arrays (to be replaced by wallo transfer hydrograph in Phase 7)
       real, allocatable :: div_conc_salt(:,:)            !g/m3 |salt ion concentration in diverted water
       real, allocatable :: div_conc_cs(:,:)              !g/m3 |constituent concentration in diverted water
       !canal-cell connection for canals that receive water from a point source diversion
