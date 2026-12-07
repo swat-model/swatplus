@@ -19,6 +19,7 @@
       use constituent_mass_module, only : cs_db
       use water_allocation_module, only : canal
       use utils, only : split_line
+      use basin_module, only : pco
 
       implicit none
 
@@ -257,6 +258,45 @@
         end select
       enddo
       close(in_gw)
+
+      !print.prt overrides gwflow.input flags; applied here so the observation file, flux checks and output files all see them
+      if(pco%gwflow_wb%already_read_in) then
+        gwflag_day = 0; gwflag_mon = 0; gwflag_yr = 0; gwflag_aa = 0
+        if(pco%gwflow_wb%d == 'y') gwflag_day = 1
+        if(pco%gwflow_wb%m == 'y') gwflag_mon = 1
+        if(pco%gwflow_wb%y == 'y') gwflag_yr  = 1
+        if(pco%gwflow_wb%a == 'y') gwflag_aa  = 1
+        write(out_gw,*) '          print.prt gwflow_wb overrides gwflow.input flags'
+      endif
+      if(pco%gwflow_obs%already_read_in) then
+        gwflag_obs = 0
+        if(pco%gwflow_obs%d == 'y') gwflag_obs = 1
+        write(out_gw,*) '          print.prt gwflow_obs controls observation well output'
+      endif
+      if(pco%gwflow_heat%already_read_in) then
+        gwflag_heat = 0
+        if(pco%gwflow_heat%d == 'y' .or. pco%gwflow_heat%y == 'y' .or. &
+           pco%gwflow_heat%a == 'y') gwflag_heat = 1
+        write(out_gw,*) '          print.prt gwflow_heat controls heat balance output'
+      endif
+      if(pco%gwflow_solute%already_read_in) then
+        gwflag_solute = 0
+        if(pco%gwflow_solute%d == 'y' .or. pco%gwflow_solute%m == 'y' .or. &
+           pco%gwflow_solute%y == 'y' .or. pco%gwflow_solute%a == 'y') gwflag_solute = 1
+        write(out_gw,*) '          print.prt gwflow_solute controls solute balance output'
+      endif
+      if(pco%gwflow_flux%already_read_in) then
+        gwflag_flux = 0
+        if(pco%gwflow_flux%d == 'y' .or. pco%gwflow_flux%y == 'y') gwflag_flux = 1
+        write(out_gw,*) '          print.prt gwflow_flux controls canal/pond/tile/chan diagnostic output'
+      endif
+      if(pco%gwflow_cell%already_read_in) then
+        if(pco%gwflow_cell%d == 'y') gwflag_cell_day = 1
+        if(pco%gwflow_cell%m == 'y') gwflag_cell_mon = 1
+        if(pco%gwflow_cell%y == 'y') gwflag_cell_yr  = 1
+        if(pco%gwflow_cell%a == 'y') gwflag_cell_aa  = 1
+        write(out_gw,*) '          print.prt gwflow_cell overrides gwflow.input flags'
+      endif
 
       !structured uses the same 1..ncell id space as unstructured, so cell_id_list is the identity
       if(grid_type == "structured") then
