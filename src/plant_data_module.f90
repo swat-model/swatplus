@@ -94,6 +94,7 @@
         real :: aeration = 0.2           !                  |aeration stress factor
         real :: ero_rsdfac = 0.75        !                  |residue cover factor (exponential equation) for USLE C factor equation
         real :: ero_biofac = 0.2         !                  |biomass cover factor (exponential equation) for USLE C factor equation
+        type (input_lignin_partition_fracs) :: lig  !     |lignin fractions avg, abg, blg (plants.plt columns 54-56)
         character(len=18) :: vclass = "" !none              |vegetation class - row crop, close grown, vegetable, grassland, forest, orchard
         character(len=45) :: desc = ""   !none              !description of plant
       end type plant_db
