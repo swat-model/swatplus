@@ -192,8 +192,7 @@
                   
                   !! sum basin crop yields and area harvested
                   iplt_bsn = pcom(j)%plcur(ipl)%bsn_num
-                  bsn_crop_yld(iplt_bsn)%area_ha = bsn_crop_yld(iplt_bsn)%area_ha + hru(j)%area_ha
-                  bsn_crop_yld(iplt_bsn)%yield = bsn_crop_yld(iplt_bsn)%yield + pl_yield%m * hru(j)%area_ha / 1000.
+                  call add_basin_crop_harvest (iplt_bsn, hru(j)%area_ha, pl_yield%m)
                   
                   !! sum regional crop yields for soft calibration
                   if (cal_codes%plt == "y") then
@@ -305,8 +304,7 @@
                   
                   !! sum basin crop yields and area harvested
                   iplt_bsn = pcom(j)%plcur(ipl)%bsn_num
-                  bsn_crop_yld(iplt_bsn)%area_ha = bsn_crop_yld(iplt_bsn)%area_ha + hru(j)%area_ha
-                  bsn_crop_yld(iplt_bsn)%yield = bsn_crop_yld(iplt_bsn)%yield + pl_yield%m * hru(j)%area_ha / 1000.
+                  call add_basin_crop_harvest (iplt_bsn, hru(j)%area_ha, pl_yield%m)
                   
                   !! sum regional crop yields for soft calibration
                   if (cal_codes%plt == "y") then

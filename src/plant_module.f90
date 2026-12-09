@@ -135,6 +135,8 @@
       end type basin_crop_yields
       type (basin_crop_yields), dimension(:), allocatable :: bsn_crop_yld
       type (basin_crop_yields), dimension(:), allocatable :: bsn_crop_yld_aa
+      type (basin_crop_yields), dimension(:), allocatable :: bsn_crop_yld_day
+      type (basin_crop_yields), dimension(:), allocatable :: bsn_crop_yld_mon
       type (basin_crop_yields) :: bsn_crop_yld_z
         
       type plant_carbon
@@ -146,6 +148,20 @@
       type (plant_carbon) :: c_frac
               
       contains
+
+      subroutine add_basin_crop_harvest (crop, area_ha, yield_kg_ha)
+        integer, intent(in) :: crop
+        real, intent(in) :: area_ha, yield_kg_ha
+        real :: yield_t
+
+        yield_t = yield_kg_ha * area_ha / 1000.
+        bsn_crop_yld(crop)%area_ha = bsn_crop_yld(crop)%area_ha + area_ha
+        bsn_crop_yld(crop)%yield = bsn_crop_yld(crop)%yield + yield_t
+        bsn_crop_yld_day(crop)%area_ha = bsn_crop_yld_day(crop)%area_ha + area_ha
+        bsn_crop_yld_day(crop)%yield = bsn_crop_yld_day(crop)%yield + yield_t
+        bsn_crop_yld_mon(crop)%area_ha = bsn_crop_yld_mon(crop)%area_ha + area_ha
+        bsn_crop_yld_mon(crop)%yield = bsn_crop_yld_mon(crop)%yield + yield_t
+      end subroutine add_basin_crop_harvest
 
       !! function to zero plant growth variables for a kill operation
       subroutine plg_zero (plg)

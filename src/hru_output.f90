@@ -115,7 +115,7 @@
           !! monthly print
            hwb_m(j)%sw_final = hwb_d(j)%sw_final
            hwb_m(j)%sno_final = hwb_d(j)%sno_final
-           
+           hwb_m(j)%canopy_stor = hwb_d(j)%canopy_stor
            if (pco%wb_hru%m == "y") then
              write (2001,100) time%day, time%mo, time%day_mo, time%yrc, j, ob(iob)%gis_id, ob(iob)%name, hwb_m(j),        &
                                                                           lum(ilu)%plant_cov, lum(ilu)%mgt_ops           !! water bal mon
@@ -183,6 +183,7 @@
           !! yearly print
           hwb_y(j)%sw_final = hwb_d(j)%sw_final
           hwb_y(j)%sno_final = hwb_d(j)%sno_final
+          hwb_y(j)%canopy_stor = hwb_d(j)%canopy_stor
            !! if > 10mm irrigation, flag as irrigated for soft cal
            if (hwb_a(j)%irr > 10.) then
              hru(j)%irr = 1
@@ -239,6 +240,7 @@
            hwb_a(j)%sw_final = hwb_d(j)%sw_final
            hwb_a(j)%sno_init = sno_init
            hwb_a(j)%sno_final = hwb_d(j)%sno_final
+           hwb_a(j)%canopy_stor = hwb_d(j)%canopy_stor
            if (pco%wb_hru%a == "y") then
              write (2003,100) time%day, time%mo, time%day_mo, time%yrc, j, ob(iob)%gis_id, ob(iob)%name, hwb_a(j),       &
                                                                           lum(ilu)%plant_cov, lum(ilu)%mgt_ops       !! water balance ann
@@ -320,7 +322,7 @@
          end if
       return
       
-100   format (4i6,2i8,2x,a,42f12.3,3x,a16,a30)
+100   format (4i6,2i8,2x,a,45f12.3,3x,a16,a30)
 101   format (4i6,2i8,2x,a,25f12.3,3x,a16,a30)
 102   format (4i6,2i8,2x,a,25f12.3,3x,a16,a30)
 103   format (4i6,i8,4x,a,5x,4f12.3)
