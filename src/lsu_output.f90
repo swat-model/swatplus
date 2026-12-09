@@ -16,26 +16,33 @@
       real :: const = 0.        !           |  
       real :: sw_init = 0.      !           |
       real :: sno_init = 0.     !           |
+      logical :: do_wb          !none       |water balance output enabled
+      logical :: do_nb          !none       |nutrient balance output enabled
+      logical :: do_ls          !none       |losses output enabled
+      logical :: do_pw          !none       |plant weather output enabled
           
-      if (pco%wb_lsu%d /= "y" .and. pco%wb_lsu%m /= "y" .and. &
-          pco%wb_lsu%y /= "y" .and. pco%wb_lsu%a /= "y" .and. &
-          pco%nb_lsu%d /= "y" .and. pco%nb_lsu%m /= "y" .and. &
-          pco%nb_lsu%y /= "y" .and. pco%nb_lsu%a /= "y" .and. &
-          pco%ls_lsu%d /= "y" .and. pco%ls_lsu%m /= "y" .and. &
-          pco%ls_lsu%y /= "y" .and. pco%ls_lsu%a /= "y" .and. &
-          pco%pw_lsu%d /= "y" .and. pco%pw_lsu%m /= "y" .and. &
-          pco%pw_lsu%y /= "y" .and. pco%pw_lsu%a /= "y") return
+      do_wb = (pco%wb_lsu%d == "y" .or. pco%wb_lsu%m == "y" .or. &
+               pco%wb_lsu%y == "y" .or. pco%wb_lsu%a == "y")
+      do_nb = (pco%nb_lsu%d == "y" .or. pco%nb_lsu%m == "y" .or. &
+               pco%nb_lsu%y == "y" .or. pco%nb_lsu%a == "y")
+      do_ls = (pco%ls_lsu%d == "y" .or. pco%ls_lsu%m == "y" .or. &
+               pco%ls_lsu%y == "y" .or. pco%ls_lsu%a == "y")
+      do_pw = (pco%pw_lsu%d == "y" .or. pco%pw_lsu%m == "y" .or. &
+               pco%pw_lsu%y == "y" .or. pco%pw_lsu%a == "y")
+      if (.not. (do_wb .or. do_nb .or. do_ls .or. do_pw)) return
 
       !! zero daily outputs before summing
       do ilsu = 1, db_mx%lsu_out
-        sw_init = ruwb_d(ilsu)%sw_init
-        sno_init = ruwb_d(ilsu)%sno_init
-        ruwb_d(ilsu) = hwbz
-        ruwb_d(ilsu)%sw_init = sw_init
-        ruwb_d(ilsu)%sno_init = sno_init
-        runb_d(ilsu) = hnbz
-        ruls_d(ilsu) = hlsz
-        rupw_d(ilsu) = hpwz
+        if (do_wb) then
+          sw_init = ruwb_d(ilsu)%sw_init
+          sno_init = ruwb_d(ilsu)%sno_init
+          ruwb_d(ilsu) = hwbz
+          ruwb_d(ilsu)%sw_init = sw_init
+          ruwb_d(ilsu)%sno_init = sno_init
+        end if
+        if (do_nb) runb_d(ilsu) = hnbz
+        if (do_ls) ruls_d(ilsu) = hlsz
+        if (do_pw) rupw_d(ilsu) = hpwz
       end do
                      
       do ilsu = 1, db_mx%lsu_out
@@ -46,32 +53,36 @@
           if (lsu_elem(ihru)%ru_frac > 1.e-9) then
             const = lsu_elem(ihru)%ru_frac
             if (lsu_elem(ihru)%obtyp == "hru") then
-              ruwb_d(ilsu) = ruwb_d(ilsu) + hwb_d(ihru) * const
-              !ruwb_d(ilsu)%sw_init = ruwb_d(ilsu)%sw_init + hwb_d(ihru)%sw_init * const
-              ruwb_d(ilsu)%sw_final = ruwb_d(ilsu)%sw_final + hwb_d(ihru)%sw_final * const
-              !ruwb_d(ilsu)%sno_init = ruwb_d(ilsu)%sno_init + hwb_d(ihru)%sno_init * const
-              ruwb_d(ilsu)%sno_final = ruwb_d(ilsu)%sno_final + hwb_d(ihru)%sno_final * const
-              runb_d(ilsu) = runb_d(ilsu) + hnb_d(ihru) * const
-              ruls_d(ilsu) = ruls_d(ilsu) + hls_d(ihru) * const
-              rupw_d(ilsu) = rupw_d(ilsu) + hpw_d(ihru) * const
+              if (do_wb) then
+                ruwb_d(ilsu) = ruwb_d(ilsu) + hwb_d(ihru) * const
+                !ruwb_d(ilsu)%sw_init = ruwb_d(ilsu)%sw_init + hwb_d(ihru)%sw_init * const
+                ruwb_d(ilsu)%sw_final = ruwb_d(ilsu)%sw_final + hwb_d(ihru)%sw_final * const
+                !ruwb_d(ilsu)%sno_init = ruwb_d(ilsu)%sno_init + hwb_d(ihru)%sno_init * const
+                ruwb_d(ilsu)%sno_final = ruwb_d(ilsu)%sno_final + hwb_d(ihru)%sno_final * const
+              end if
+              if (do_nb) runb_d(ilsu) = runb_d(ilsu) + hnb_d(ihru) * const
+              if (do_ls) ruls_d(ilsu) = ruls_d(ilsu) + hls_d(ihru) * const
+              if (do_pw) rupw_d(ilsu) = rupw_d(ilsu) + hpw_d(ihru) * const
             end if
             ! summing HRU_LTE output
             if (lsu_elem(ihru)%obtyp == "hlt") then
-              ruwb_d(ilsu) = ruwb_d(ilsu) + hltwb_d(ihru) * const
-              !ruwb_d(ilsu)%sw_init = ruwb_d(ilsu)%sw_init + hltwb_d(ihru)%sw_init * const
-              ruwb_d(ilsu)%sw_final = ruwb_d(ilsu)%sw_final + hltwb_d(ihru)%sw_final * const
-              runb_d(ilsu) = runb_d(ilsu) + hltnb_d(ihru) * const
-              ruls_d(ilsu) = ruls_d(ilsu) + hltls_d(ihru) * const
-              rupw_d(ilsu) = rupw_d(ilsu) + hltpw_d(ihru) * const
+              if (do_wb) then
+                ruwb_d(ilsu) = ruwb_d(ilsu) + hltwb_d(ihru) * const
+                !ruwb_d(ilsu)%sw_init = ruwb_d(ilsu)%sw_init + hltwb_d(ihru)%sw_init * const
+                ruwb_d(ilsu)%sw_final = ruwb_d(ilsu)%sw_final + hltwb_d(ihru)%sw_final * const
+              end if
+              if (do_nb) runb_d(ilsu) = runb_d(ilsu) + hltnb_d(ihru) * const
+              if (do_ls) ruls_d(ilsu) = ruls_d(ilsu) + hltls_d(ihru) * const
+              if (do_pw) rupw_d(ilsu) = rupw_d(ilsu) + hltpw_d(ihru) * const
             end if
           end if
         end do    !ielem
       
         !! sum monthly variables
-        ruwb_m(ilsu) = ruwb_m(ilsu) + ruwb_d(ilsu)
-        runb_m(ilsu) = runb_m(ilsu) + runb_d(ilsu)
-        ruls_m(ilsu) = ruls_m(ilsu) + ruls_d(ilsu)
-        rupw_m(ilsu) = rupw_m(ilsu) + rupw_d(ilsu)
+        if (do_wb) ruwb_m(ilsu) = ruwb_m(ilsu) + ruwb_d(ilsu)
+        if (do_nb) runb_m(ilsu) = runb_m(ilsu) + runb_d(ilsu)
+        if (do_ls) ruls_m(ilsu) = ruls_m(ilsu) + ruls_d(ilsu)
+        if (do_pw) rupw_m(ilsu) = rupw_m(ilsu) + rupw_d(ilsu)
         
         !! daily print - LANDSCAPE UNIT
          if (pco%day_print == "y" .and. pco%int_day_cur == pco%int_day) then
@@ -111,14 +122,14 @@
 
         !! check end of month
         if (time%end_mo == 1) then
-          ruwb_y(ilsu) = ruwb_y(ilsu) + ruwb_m(ilsu)
-          runb_y(ilsu) = runb_y(ilsu) + runb_m(ilsu)
-          ruls_y(ilsu) = ruls_y(ilsu) + ruls_m(ilsu)
-          rupw_y(ilsu) = rupw_y(ilsu) + rupw_m(ilsu)
+          if (do_wb) ruwb_y(ilsu) = ruwb_y(ilsu) + ruwb_m(ilsu)
+          if (do_nb) runb_y(ilsu) = runb_y(ilsu) + runb_m(ilsu)
+          if (do_ls) ruls_y(ilsu) = ruls_y(ilsu) + ruls_m(ilsu)
+          if (do_pw) rupw_y(ilsu) = rupw_y(ilsu) + rupw_m(ilsu)
           
           const = float (ndays(time%mo + 1) - ndays(time%mo)) 
-          rupw_m(ilsu) = rupw_m(ilsu) // const
-          ruwb_m(ilsu) = ruwb_m(ilsu) // const 
+          if (do_pw) rupw_m(ilsu) = rupw_m(ilsu) // const
+          if (do_wb) ruwb_m(ilsu) = ruwb_m(ilsu) // const
           
           if (pco%wb_lsu%m == "y") then
             ruwb_m(ilsu)%sw_final = ruwb_d(ilsu)%sw_final
@@ -155,25 +166,27 @@
             end if 
           end if
   
-          sw_init = ruwb_m(ilsu)%sw_final
-          sno_init = ruwb_m(ilsu)%sno_final
-          ruwb_m(ilsu) = hwbz
-          ruwb_m(ilsu)%sw_init = sw_init
-          ruwb_m(ilsu)%sno_init = sno_init
-          runb_m(ilsu) = hnbz
-          ruls_m(ilsu) = hlsz
-          rupw_m(ilsu) = hpwz
+          if (do_wb) then
+            sw_init = ruwb_m(ilsu)%sw_final
+            sno_init = ruwb_m(ilsu)%sno_final
+            ruwb_m(ilsu) = hwbz
+            ruwb_m(ilsu)%sw_init = sw_init
+            ruwb_m(ilsu)%sno_init = sno_init
+          end if
+          if (do_nb) runb_m(ilsu) = hnbz
+          if (do_ls) ruls_m(ilsu) = hlsz
+          if (do_pw) rupw_m(ilsu) = hpwz
         end if
 
         !!  check end of year
         if (time%end_yr == 1) then
-           ruwb_a(ilsu) = ruwb_a(ilsu) + ruwb_y(ilsu)
-           runb_a(ilsu) = runb_a(ilsu) + runb_y(ilsu)
-           ruls_a(ilsu) = ruls_a(ilsu) + ruls_y(ilsu)
-           rupw_a(ilsu) = rupw_a(ilsu) + rupw_y(ilsu)
+           if (do_wb) ruwb_a(ilsu) = ruwb_a(ilsu) + ruwb_y(ilsu)
+           if (do_nb) runb_a(ilsu) = runb_a(ilsu) + runb_y(ilsu)
+           if (do_ls) ruls_a(ilsu) = ruls_a(ilsu) + ruls_y(ilsu)
+           if (do_pw) rupw_a(ilsu) = rupw_a(ilsu) + rupw_y(ilsu)
            const = time%day_end_yr
-           ruwb_y(ilsu) = ruwb_y(ilsu) // const
-           rupw_y(ilsu) = rupw_y(ilsu) // const
+           if (do_wb) ruwb_y(ilsu) = ruwb_y(ilsu) // const
+           if (do_pw) rupw_y(ilsu) = rupw_y(ilsu) // const
 
            if (pco%wb_lsu%y == "y") then
              ruwb_y(ilsu)%sw_final = ruwb_d(ilsu)%sw_final
@@ -211,14 +224,16 @@
            end if
  
           !! zero yearly variables
-          sw_init = ruwb_y(ilsu)%sw_final
-          sno_init = ruwb_y(ilsu)%sno_final
-          ruwb_y(ilsu) = hwbz
-          ruwb_y(ilsu)%sw_init = sw_init
-          ruwb_y(ilsu)%sno_init = sno_init
-          runb_y(ilsu) = hnbz
-          ruls_y(ilsu) = hlsz
-          rupw_y(ilsu) = hpwz
+          if (do_wb) then
+            sw_init = ruwb_y(ilsu)%sw_final
+            sno_init = ruwb_y(ilsu)%sno_final
+            ruwb_y(ilsu) = hwbz
+            ruwb_y(ilsu)%sw_init = sw_init
+            ruwb_y(ilsu)%sno_init = sno_init
+          end if
+          if (do_nb) runb_y(ilsu) = hnbz
+          if (do_ls) ruls_y(ilsu) = hlsz
+          if (do_pw) rupw_y(ilsu) = hpwz
         end if
         
       !! average annual print - LANDSCAPE UNIT

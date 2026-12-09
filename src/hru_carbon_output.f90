@@ -15,23 +15,28 @@
       integer, intent (in) :: ihru             !            |
       integer :: j = 0
       integer :: iob = 0
+      logical :: do_gl
+      logical :: do_trf
                          
 !!    ~ ~ ~ PURPOSE ~ ~ ~
 !!    this subroutine outputs HRU variables on daily, monthly and annual time steps
 
-      if (pco%cb_gl_hru%d /= "y" .and. pco%cb_gl_hru%m /= "y" .and. &
-          pco%cb_gl_hru%y /= "y" .and. pco%cb_gl_hru%a /= "y" .and. &
-          pco%cb_trf_hru%d /= "y" .and. pco%cb_trf_hru%m /= "y" .and. &
-          pco%cb_trf_hru%y /= "y" .and. pco%cb_trf_hru%a /= "y") return
+      do_gl = (pco%cb_gl_hru%d == "y" .or. pco%cb_gl_hru%m == "y" .or. &
+               pco%cb_gl_hru%y == "y" .or. pco%cb_gl_hru%a == "y")
+      do_trf = (pco%cb_trf_hru%d == "y" .or. pco%cb_trf_hru%m == "y" .or. &
+                pco%cb_trf_hru%y == "y" .or. pco%cb_trf_hru%a == "y")
+      if (.not. (do_gl .or. do_trf)) return
 
       j = ihru
       
       iob = sp_ob1%hru + j - 1   !!!!!! added for new output write
           
-      hsc_m(j) = hsc_m(j) + hsc_d(j)
-      hrc_m(j) = hrc_m(j) + hrc_d(j)
-      hpc_m(j) = hpc_m(j) + hpc_d(j) 
-      hscf_m(j) = hscf_m(j) + hscf_d(j)
+      if (do_gl) then
+        hsc_m(j) = hsc_m(j) + hsc_d(j)
+        hrc_m(j) = hrc_m(j) + hrc_d(j)
+        hpc_m(j) = hpc_m(j) + hpc_d(j)
+      end if
+      if (do_trf) hscf_m(j) = hscf_m(j) + hscf_d(j)
              
       !! hru_carb_gl gated by pco%cb_gl_hru; hru_scf gated by pco%cb_trf_hru.
       !! daily print
@@ -46,10 +51,12 @@
 
       !! check end of month
       if (time%end_mo == 1) then
-        hsc_y(j) = hsc_y(j) + hsc_m(j)
-        hrc_y(j) = hrc_y(j) + hrc_m(j)
-        hpc_y(j) = hpc_y(j) + hpc_m(j)
-        hscf_y(j) = hscf_y(j) + hscf_m(j)
+        if (do_gl) then
+          hsc_y(j) = hsc_y(j) + hsc_m(j)
+          hrc_y(j) = hrc_y(j) + hrc_m(j)
+          hpc_y(j) = hpc_y(j) + hpc_m(j)
+        end if
+        if (do_trf) hscf_y(j) = hscf_y(j) + hscf_m(j)
 
         if (pco%cb_gl_hru%m == "y") then
           write (4521,*) time%day, time%mo, time%day_mo, time%yrc, j, ob(iob)%gis_id, ob(iob)%name, hsc_m(j), hrc_m(j), hpc_m(j)
@@ -59,18 +66,22 @@
           write (4551,*) time%day, time%mo, time%day_mo, time%yrc, j, ob(iob)%gis_id, ob(iob)%name, hscf_m(j)
           if (pco%csvout == "y") write (4555,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, j, ob(iob)%gis_id, ob(iob)%name, hscf_m(j)
         end if
-        hsc_m(j) = hscz
-        hrc_m(j) = hrcz
-        hpc_m(j) = hpcz
-        hscf_m(j) = hscfz
+        if (do_gl) then
+          hsc_m(j) = hscz
+          hrc_m(j) = hrcz
+          hpc_m(j) = hpcz
+        end if
+        if (do_trf) hscf_m(j) = hscfz
       end if      ! if end_mo
 
       !! check end of year
       if (time%end_yr == 1) then
-        hsc_a(j) = hsc_a(j) + hsc_y(j)
-        hrc_a(j) = hrc_a(j) + hrc_y(j)
-        hpc_a(j) = hpc_a(j) + hpc_y(j)
-        hscf_a(j) = hscf_a(j) + hscf_y(j)
+        if (do_gl) then
+          hsc_a(j) = hsc_a(j) + hsc_y(j)
+          hrc_a(j) = hrc_a(j) + hrc_y(j)
+          hpc_a(j) = hpc_a(j) + hpc_y(j)
+        end if
+        if (do_trf) hscf_a(j) = hscf_a(j) + hscf_y(j)
 
         if (pco%cb_gl_hru%y == "y") then
           write (4522,*) time%day, time%mo, time%day_mo, time%yrc, j, ob(iob)%gis_id, ob(iob)%name, hsc_y(j), hrc_y(j), hpc_y(j)
@@ -80,10 +91,12 @@
           write (4552,*) time%day, time%mo, time%day_mo, time%yrc, j, ob(iob)%gis_id, ob(iob)%name, hscf_y(j)
           if (pco%csvout == "y") write (4556,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, j, ob(iob)%gis_id, ob(iob)%name, hscf_y(j)
         end if
-        hsc_y(j) = hscz
-        hrc_y(j) = hrcz
-        hpc_y(j) = hpcz
-        hscf_y(j) = hscfz
+        if (do_gl) then
+          hsc_y(j) = hscz
+          hrc_y(j) = hrcz
+          hpc_y(j) = hpcz
+        end if
+        if (do_trf) hscf_y(j) = hscfz
       end if      ! if end_yr
 
       !! average annual print
