@@ -26,21 +26,27 @@
       integer :: iob = 0
       real :: const = 0.
       real :: lsu_plt_c = 0.
+      logical :: do_gl
+      logical :: do_trf
+      logical :: do_plt
 
       if (db_mx%lsu_out <= 0) return
-      if (pco%cb_gl_lsu%d /= "y" .and. pco%cb_gl_lsu%m /= "y" .and. &
-          pco%cb_gl_lsu%y /= "y" .and. pco%cb_gl_lsu%a /= "y" .and. &
-          pco%cb_trf_lsu%d /= "y" .and. pco%cb_trf_lsu%m /= "y" .and. &
-          pco%cb_trf_lsu%y /= "y" .and. pco%cb_trf_lsu%a /= "y" .and. &
-          pco%cb_plt_lsu%d /= "y" .and. pco%cb_plt_lsu%m /= "y" .and. &
-          pco%cb_plt_lsu%y /= "y" .and. pco%cb_plt_lsu%a /= "y") return
+      do_gl = (pco%cb_gl_lsu%d == "y" .or. pco%cb_gl_lsu%m == "y" .or. &
+               pco%cb_gl_lsu%y == "y" .or. pco%cb_gl_lsu%a == "y")
+      do_trf = (pco%cb_trf_lsu%d == "y" .or. pco%cb_trf_lsu%m == "y" .or. &
+                pco%cb_trf_lsu%y == "y" .or. pco%cb_trf_lsu%a == "y")
+      do_plt = (pco%cb_plt_lsu%d == "y" .or. pco%cb_plt_lsu%m == "y" .or. &
+                pco%cb_plt_lsu%y == "y" .or. pco%cb_plt_lsu%a == "y")
+      if (.not. (do_gl .or. do_trf .or. do_plt)) return
 
       !! zero daily accumulators
       do ilsu = 1, db_mx%lsu_out
-        lsc_d(ilsu) = hscz
-        lrc_d(ilsu) = hrcz
-        lpc_d(ilsu) = hpcz
-        lscf_d(ilsu) = hscfz
+        if (do_gl) then
+          lsc_d(ilsu) = hscz
+          lrc_d(ilsu) = hrcz
+          lpc_d(ilsu) = hpcz
+        end if
+        if (do_trf) lscf_d(ilsu) = hscfz
       end do
 
       !! per-LSU aggregation and print
@@ -53,19 +59,23 @@
           ihru = lsu_out(ilsu)%num(ielem)
           if (lsu_elem(ihru)%ru_frac > 1.e-9 .and. lsu_elem(ihru)%obtyp == "hru") then
             const = lsu_elem(ihru)%ru_frac
-            lsc_d(ilsu) = lsc_d(ilsu) + hsc_d(ihru) * const
-            lrc_d(ilsu) = lrc_d(ilsu) + hrc_d(ihru) * const
-            lpc_d(ilsu) = lpc_d(ilsu) + hpc_d(ihru) * const
-            lscf_d(ilsu) = lscf_d(ilsu) + hscf_d(ihru) * const
-            lsu_plt_c = lsu_plt_c + pl_mass(ihru)%tot_com%c * const
+            if (do_gl) then
+              lsc_d(ilsu) = lsc_d(ilsu) + hsc_d(ihru) * const
+              lrc_d(ilsu) = lrc_d(ilsu) + hrc_d(ihru) * const
+              lpc_d(ilsu) = lpc_d(ilsu) + hpc_d(ihru) * const
+            end if
+            if (do_trf) lscf_d(ilsu) = lscf_d(ilsu) + hscf_d(ihru) * const
+            if (do_plt) lsu_plt_c = lsu_plt_c + pl_mass(ihru)%tot_com%c * const
           end if
         end do
 
         !! roll daily into monthly
-        lsc_m(ilsu) = lsc_m(ilsu) + lsc_d(ilsu)
-        lrc_m(ilsu) = lrc_m(ilsu) + lrc_d(ilsu)
-        lpc_m(ilsu) = lpc_m(ilsu) + lpc_d(ilsu)
-        lscf_m(ilsu) = lscf_m(ilsu) + lscf_d(ilsu)
+        if (do_gl) then
+          lsc_m(ilsu) = lsc_m(ilsu) + lsc_d(ilsu)
+          lrc_m(ilsu) = lrc_m(ilsu) + lrc_d(ilsu)
+          lpc_m(ilsu) = lpc_m(ilsu) + lpc_d(ilsu)
+        end if
+        if (do_trf) lscf_m(ilsu) = lscf_m(ilsu) + lscf_d(ilsu)
 
         !! daily print
         if (pco%cb_gl_lsu%d == "y") then
@@ -83,10 +93,12 @@
 
         !! end of month
         if (time%end_mo == 1) then
-          lsc_y(ilsu) = lsc_y(ilsu) + lsc_m(ilsu)
-          lrc_y(ilsu) = lrc_y(ilsu) + lrc_m(ilsu)
-          lpc_y(ilsu) = lpc_y(ilsu) + lpc_m(ilsu)
-          lscf_y(ilsu) = lscf_y(ilsu) + lscf_m(ilsu)
+          if (do_gl) then
+            lsc_y(ilsu) = lsc_y(ilsu) + lsc_m(ilsu)
+            lrc_y(ilsu) = lrc_y(ilsu) + lrc_m(ilsu)
+            lpc_y(ilsu) = lpc_y(ilsu) + lpc_m(ilsu)
+          end if
+          if (do_trf) lscf_y(ilsu) = lscf_y(ilsu) + lscf_m(ilsu)
 
           if (pco%cb_gl_lsu%m == "y") then
             write (4751,*) time%day, time%mo, time%day_mo, time%yrc, ilsu, ob(iob)%gis_id, ob(iob)%name, lsc_m(ilsu), lrc_m(ilsu), lpc_m(ilsu)
@@ -101,18 +113,22 @@
             if (pco%csvout == "y") write (4771,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, ilsu, ob(iob)%gis_id, ob(iob)%name, lsu_plt_c
           end if
 
-          lsc_m(ilsu) = hscz
-          lrc_m(ilsu) = hrcz
-          lpc_m(ilsu) = hpcz
-          lscf_m(ilsu) = hscfz
+          if (do_gl) then
+            lsc_m(ilsu) = hscz
+            lrc_m(ilsu) = hrcz
+            lpc_m(ilsu) = hpcz
+          end if
+          if (do_trf) lscf_m(ilsu) = hscfz
         end if
 
         !! end of year
         if (time%end_yr == 1) then
-          lsc_a(ilsu) = lsc_a(ilsu) + lsc_y(ilsu)
-          lrc_a(ilsu) = lrc_a(ilsu) + lrc_y(ilsu)
-          lpc_a(ilsu) = lpc_a(ilsu) + lpc_y(ilsu)
-          lscf_a(ilsu) = lscf_a(ilsu) + lscf_y(ilsu)
+          if (do_gl) then
+            lsc_a(ilsu) = lsc_a(ilsu) + lsc_y(ilsu)
+            lrc_a(ilsu) = lrc_a(ilsu) + lrc_y(ilsu)
+            lpc_a(ilsu) = lpc_a(ilsu) + lpc_y(ilsu)
+          end if
+          if (do_trf) lscf_a(ilsu) = lscf_a(ilsu) + lscf_y(ilsu)
 
           if (pco%cb_gl_lsu%y == "y") then
             write (4752,*) time%day, time%mo, time%day_mo, time%yrc, ilsu, ob(iob)%gis_id, ob(iob)%name, lsc_y(ilsu), lrc_y(ilsu), lpc_y(ilsu)
@@ -127,10 +143,12 @@
             if (pco%csvout == "y") write (4772,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, ilsu, ob(iob)%gis_id, ob(iob)%name, lsu_plt_c
           end if
 
-          lsc_y(ilsu) = hscz
-          lrc_y(ilsu) = hrcz
-          lpc_y(ilsu) = hpcz
-          lscf_y(ilsu) = hscfz
+          if (do_gl) then
+            lsc_y(ilsu) = hscz
+            lrc_y(ilsu) = hrcz
+            lpc_y(ilsu) = hpcz
+          end if
+          if (do_trf) lscf_y(ilsu) = hscfz
         end if
 
         !! average annual
