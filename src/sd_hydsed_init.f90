@@ -1,4 +1,10 @@
-      subroutine sd_hydsed_init
+      subroutine sd_hydsed_init (after_cal)
+
+!!    ~ ~ ~ PURPOSE ~ ~ ~
+!!    sets the channel parameters and everything computed from them: rating curves, Muskingum
+!!    coefficients and initial channel water. It is called twice when there is a calibration.cal:
+!!    after_cal = .false. copies the parameters from the input files; after_cal = .true. keeps the
+!!    calibrated parameters and only computes the rest again.
       
       use input_file_module
       use sd_channel_module
@@ -12,6 +18,8 @@
       implicit none      
       
       external :: rcurv_interp_dep, sd_rating_curve, qman
+
+      logical, intent (in) :: after_cal !             |true: parameters are calibrated, keep them
 
       real :: kh = 0.
       integer :: idb = 0                !             |
@@ -65,21 +73,24 @@
       real :: rto1 = 0.    !none              |ratio of flood plain volume to total volume
       real :: sumc = 0.    !none              |sum of Muskingum coefficients
       
+      !! the first Muskingum inflow and outflow below start from an empty rating curve, on both calls
+      rcurv = rcz
+
       do i = 1, sp_ob%chandeg
         icmd = sp_ob1%chandeg + i - 1
         idat = ob(icmd)%props
         idb = sd_dat(idat)%hyd
         idb1 = sd_dat(idat)%sednut
+
+        if (.not. after_cal) then   !! parameters from the input files
         sd_ch(i)%name = sd_chd(idb)%name
         sd_ch(i)%obj_no = icmd
         sd_ch(i)%order = sd_chd(idb)%order
         sd_ch(i)%chw = sd_chd(idb)%chw
         sd_ch(i)%chd = sd_chd(idb)%chd
         sd_ch(i)%chs = sd_chd(idb)%chs
-        if (sd_ch(i)%chs < 1.e-9) sd_ch(i)%chs = .000001
         sd_ch(i)%chl = sd_chd(idb)%chl
         sd_ch(i)%chn = sd_chd(idb)%chn
-        if (sd_ch(i)%chn < .01) sd_ch(i)%chn = .01
         sd_ch(i)%chk = sd_chd(idb)%chk      
         sd_ch(i)%w_yr = sd_chd(idb)%w_yr
         sd_ch(i)%cov = sd_chd(idb)%cov
@@ -97,8 +108,6 @@
         sd_ch(i)%bankfull_flo = sd_chd(idb)%bankfull_flo
         if (sd_ch(i)%bankfull_flo <= 1.e-6) sd_ch(i)%bankfull_flo = 0.
         sd_ch(i)%fps = sd_chd(idb)%fps
-        if (sd_ch(i)%fps > sd_ch(i)%chs) sd_ch(i)%fps = sd_ch(i)%chs
-        if (sd_ch(i)%fps <= 1.e-6) sd_ch(i)%fps = .00001       !!! nbs 1/24/22
         sd_ch(i)%fpn = sd_chd(idb)%fpn
         sd_ch(i)%hc_kh = gully(0)%hc_kh
         sd_ch(i)%hc_hgt = gully(0)%hc_hgt
@@ -114,6 +123,13 @@
         sd_ch(i)%arc_len_fr = sd_chd1(idb1)%arc_len_fr
         sd_ch(i)%bed_exp = sd_chd1(idb1)%bed_exp
         sd_ch(i)%wash_bed_fr = sd_chd1(idb1)%wash_bed_fr
+        end if   !! end of the parameters from the input files
+
+        !! limits, applied to input and to calibrated values
+        if (sd_ch(i)%chs < 1.e-9) sd_ch(i)%chs = .000001
+        if (sd_ch(i)%chn < .01) sd_ch(i)%chn = .01
+        if (sd_ch(i)%fps > sd_ch(i)%chs) sd_ch(i)%fps = sd_ch(i)%chs
+        if (sd_ch(i)%fps <= 1.e-6) sd_ch(i)%fps = .00001       !!! nbs 1/24/22
           
         !! compute headcut parameters
         kh = sd_ch(i)%hc_kh

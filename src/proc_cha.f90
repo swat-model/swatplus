@@ -21,7 +21,7 @@
       call ch_read_nut
       call ch_read
       call sd_channel_read
-      call sd_hydsed_init
+      call sd_hydsed_init (.false.)
 
       !call channel_allo
           
