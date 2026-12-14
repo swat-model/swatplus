@@ -216,6 +216,8 @@ relative to the current directory (or give it absolute):
                                                           # has no decimal point/exponent
                                                           # (informational only, see OUTPUT
                                                           # AND EXIT CODE below)
+    test/check_inputs.py --self-test              # run the script's own built-in tests
+                                                  # (no dataset needed); exit 0 = all passed
 
 `dataset_dir` is an OPTIONAL positional argument -- there is no separate "--index" flag
 for this. Leaving it off entirely switches the whole run to "index mode": the script
@@ -232,11 +234,12 @@ OUTPUT AND EXIT CODE
 ---------------------
 Every finding, the `[index]`/`[src]` summary lines, and the final `[summary]` line all go
 to stdout -- `test/check_inputs.py <dataset_dir> > report.txt` captures the whole report.
-The only stderr output is two fatal setup errors (no source files found under `--repo`;
-`--file` given a name with no resolved schema), each paired with exit code 2. Exit code
-is 0 if nothing was found, 1 if any finding was reported (type mismatch, missing/
-unexpected file, unclosed unit reuse, record-count mismatch, object-count mismatch, or
-name-reference mismatch), 2 on a setup error before any checking could happen.
+The only stderr output is three fatal setup errors (no source files found under `--repo`;
+source files found outside `--repo`'s `src/`; `--file` given a name with no resolved
+schema), each paired with exit code 2. Exit code is 0 if nothing was found, 1 if any
+finding was reported (type mismatch, missing/unexpected file, unclosed unit reuse,
+record-count mismatch, object-count mismatch, or name-reference mismatch), 2 on a setup
+error before any checking could happen.
 `--int_to_float` (currently: a REAL field's token has no decimal point/exponent -- valid,
 not a mismatch) prints an `[int_to_float]` summary section to stdout, one line per input
 file listing each affected column and how many times it showed the pattern -- neither an
@@ -2083,6 +2086,99 @@ def check_name_references(dataset_dir, src_files, types, module_vars, type_defau
 DEFAULT_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+def find_src_files(repo):
+    """Sorted list of the Fortran sources (SRC_GLOB, "src/*.f90") under `repo`.
+
+    glob.escape: the repo path is taken literally, so "[", "]", "*" or "?" in a folder
+    name are not wildcards (a repo in "swat[1]" must not match, or silently read,
+    "swat1/src"). Only SRC_GLOB's "*.f90" is a pattern. Checked by --self-test."""
+    return sorted(glob.glob(os.path.join(glob.escape(repo), SRC_GLOB)))
+
+
+def src_files_outside(repo, src_files):
+    """The files in `src_files` whose folder is not `repo`/src (symlinks resolved).
+
+    main() stops with exit 2 if any are found, so the expected input schema can never be
+    derived from another checkout's sources, whatever the lookup does. Should always be
+    empty; checked by --self-test."""
+    expected = os.path.realpath(os.path.join(repo, "src"))
+    return [f for f in src_files if os.path.realpath(os.path.dirname(f)) != expected]
+
+
+def run_self_test():
+    """--self-test: check this script's own helpers on throw-away folders, no dataset or
+    repo needed. Prints unittest's report; returns 0 if every test passed, else 1."""
+    import shutil
+    import tempfile
+    import unittest
+
+    class FindSrcFilesTest(unittest.TestCase):
+        """find_src_files must read src/*.f90 from exactly the folder it is given."""
+
+        def __str__(self):
+            # report as "test_name ... ok", not with the long local-class path
+            return self._testMethodName
+
+        def setUp(self):
+            self.top = tempfile.mkdtemp(prefix="check_inputs_selftest_")
+            self.addCleanup(shutil.rmtree, self.top)
+
+        def make_src(self, repo_name, *file_names):
+            src = os.path.join(self.top, repo_name, "src")
+            os.makedirs(src)
+            for name in file_names:
+                with open(os.path.join(src, name), "w") as f:
+                    f.write("! self-test file\n")
+            return os.path.join(self.top, repo_name)
+
+        def names(self, files):
+            # (folder, file) pairs, so a file read from the wrong folder is visible
+            return [(os.path.basename(os.path.dirname(os.path.dirname(f))),
+                     os.path.basename(f)) for f in files]
+
+        def test_brackets_with_lookalike_neighbour(self):
+            # Celray's case (swat-model PR #401): "swat[1]" next to "swat1"
+            repo = self.make_src("swat[1]", "b.f90", "a.f90")
+            self.make_src("swat1", "decoy.f90")
+            self.assertEqual(self.names(find_src_files(repo)),
+                             [("swat[1]", "a.f90"), ("swat[1]", "b.f90")])
+
+        def test_brackets_alone(self):
+            repo = self.make_src("swat[1]", "a.f90")
+            self.assertEqual(self.names(find_src_files(repo)), [("swat[1]", "a.f90")])
+
+        @unittest.skipIf(os.name == "nt", "'*' and '?' are not allowed in Windows names")
+        def test_star_and_question_mark(self):
+            repo = self.make_src("swat*?", "a.f90")
+            self.make_src("swatXY", "decoy.f90")
+            self.assertEqual(self.names(find_src_files(repo)), [("swat*?", "a.f90")])
+
+        def test_only_f90_files(self):
+            repo = self.make_src("plain", "a.f90", "notes.txt", "b.F90.bak")
+            self.assertEqual(self.names(find_src_files(repo)), [("plain", "a.f90")])
+
+        def test_no_src_folder(self):
+            os.makedirs(os.path.join(self.top, "empty"))
+            self.assertEqual(find_src_files(os.path.join(self.top, "empty")), [])
+
+        def test_outside_check_passes_own_files(self):
+            repo = self.make_src("swat[1]", "a.f90")
+            self.make_src("swat1", "decoy.f90")
+            self.assertEqual(src_files_outside(repo, find_src_files(repo)), [])
+
+        def test_outside_check_catches_neighbour(self):
+            # what the old unescaped lookup returned for "swat[1]": swat1's files
+            repo = self.make_src("swat[1]", "a.f90")
+            self.make_src("swat1", "decoy.f90")
+            unescaped = sorted(glob.glob(os.path.join(repo, SRC_GLOB)))
+            self.assertEqual(self.names(src_files_outside(repo, unescaped)),
+                             [("swat1", "decoy.f90")])
+
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(FindSrcFilesTest)
+    result = unittest.TextTestRunner(stream=sys.stdout, verbosity=2).run(suite)
+    return 0 if result.wasSuccessful() else 1
+
+
 def main():
     ap = argparse.ArgumentParser(
         description="Cross-check SWAT+ input-file data against what the Fortran source's "
@@ -2104,15 +2200,25 @@ def main():
                           "(e.g. '0' instead of '0.0') -- valid Fortran, not a mismatch, off by "
                           "default; prints one summary line per affected column per file, not "
                           "one line per occurrence")
+    ap.add_argument("--self-test", action="store_true",
+                     help="run this script's built-in tests (no dataset needed) and exit: "
+                          "0 if all passed, 1 if any failed")
     args = ap.parse_args()
 
-    # glob.escape: take the repo path literally, so "[", "]", "*" or "?" in a folder name
-    # are not wildcards (a repo in "swat[1]" must not match, or silently read, "swat1/src").
-    # Only SRC_GLOB's "*.f90" is a pattern.
+    if args.self_test:
+        sys.exit(run_self_test())
+
+    # find_src_files takes the repo path literally (glob.escape), see its docstring.
     # src_files = sorted(glob.glob(os.path.join(args.repo, SRC_GLOB)))
-    src_files = sorted(glob.glob(os.path.join(glob.escape(args.repo), SRC_GLOB)))
+    src_files = find_src_files(args.repo)
     if not src_files:
         print(f"no source files found under {os.path.join(args.repo, SRC_GLOB)}", file=sys.stderr)
+        sys.exit(2)
+    outside = src_files_outside(args.repo, src_files)
+    if outside:
+        print(f"{len(outside)} source file(s) found outside "
+              f"{os.path.join(os.path.abspath(args.repo), 'src')}, e.g. {outside[0]} -- "
+              f"stopping rather than derive the schema from another checkout", file=sys.stderr)
         sys.exit(2)
 
     # Everything below is re-derived from src/ on every run -- there is no cached/pinned
