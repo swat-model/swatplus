@@ -21,6 +21,9 @@
       logical :: do_ls          !none       |losses output enabled
       logical :: do_pw          !none       |plant weather output enabled
           
+      !! each table's totals are zeroed, summed over the LSU's HRUs and rolled up only
+      !! when that table is printed (print.prt). The totals are read only by that
+      !! table's own print blocks, so a table that is off can be skipped.
       do_wb = (pco%wb_lsu%d == "y" .or. pco%wb_lsu%m == "y" .or. &
                pco%wb_lsu%y == "y" .or. pco%wb_lsu%a == "y")
       do_nb = (pco%nb_lsu%d == "y" .or. pco%nb_lsu%m == "y" .or. &
@@ -29,7 +32,7 @@
                pco%ls_lsu%y == "y" .or. pco%ls_lsu%a == "y")
       do_pw = (pco%pw_lsu%d == "y" .or. pco%pw_lsu%m == "y" .or. &
                pco%pw_lsu%y == "y" .or. pco%pw_lsu%a == "y")
-      if (.not. (do_wb .or. do_nb .or. do_ls .or. do_pw)) return
+      if (.not. (do_wb .or. do_nb .or. do_ls .or. do_pw)) return     !! no table printed: nothing to do
 
       !! zero daily outputs before summing
       do ilsu = 1, db_mx%lsu_out

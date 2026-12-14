@@ -26,18 +26,21 @@
       integer :: iob = 0
       real :: const = 0.
       real :: lsu_plt_c = 0.
-      logical :: do_gl
-      logical :: do_trf
-      logical :: do_plt
+      logical :: do_gl          !none       |lsu_carb_gl output enabled (any of d/m/y/a)
+      logical :: do_trf         !none       |lsu_scf output enabled (any of d/m/y/a)
+      logical :: do_plt         !none       |lsu_plc_stat output enabled (any of d/m/y/a)
 
       if (db_mx%lsu_out <= 0) return
+      !! each table's totals are zeroed, summed over the LSU's HRUs and rolled up only
+      !! when that table is printed (print.prt). The totals are read only by that
+      !! table's own print blocks, so a table that is off can be skipped.
       do_gl = (pco%cb_gl_lsu%d == "y" .or. pco%cb_gl_lsu%m == "y" .or. &
                pco%cb_gl_lsu%y == "y" .or. pco%cb_gl_lsu%a == "y")
       do_trf = (pco%cb_trf_lsu%d == "y" .or. pco%cb_trf_lsu%m == "y" .or. &
                 pco%cb_trf_lsu%y == "y" .or. pco%cb_trf_lsu%a == "y")
       do_plt = (pco%cb_plt_lsu%d == "y" .or. pco%cb_plt_lsu%m == "y" .or. &
                 pco%cb_plt_lsu%y == "y" .or. pco%cb_plt_lsu%a == "y")
-      if (.not. (do_gl .or. do_trf .or. do_plt)) return
+      if (.not. (do_gl .or. do_trf .or. do_plt)) return     !! no table printed: nothing to do
 
       !! zero daily accumulators
       do ilsu = 1, db_mx%lsu_out

@@ -15,17 +15,20 @@
       integer, intent (in) :: ihru             !            |
       integer :: j = 0
       integer :: iob = 0
-      logical :: do_gl
-      logical :: do_trf
+      logical :: do_gl          !none       |hru_carb_gl output enabled (any of d/m/y/a)
+      logical :: do_trf         !none       |hru_scf output enabled (any of d/m/y/a)
                          
 !!    ~ ~ ~ PURPOSE ~ ~ ~
 !!    this subroutine outputs HRU variables on daily, monthly and annual time steps
 
+      !! each table's totals are summed and rolled up only when that table is printed
+      !! (print.prt). The totals are read only by that table's own print blocks, so a
+      !! table that is off can be skipped without changing the others.
       do_gl = (pco%cb_gl_hru%d == "y" .or. pco%cb_gl_hru%m == "y" .or. &
                pco%cb_gl_hru%y == "y" .or. pco%cb_gl_hru%a == "y")
       do_trf = (pco%cb_trf_hru%d == "y" .or. pco%cb_trf_hru%m == "y" .or. &
                 pco%cb_trf_hru%y == "y" .or. pco%cb_trf_hru%a == "y")
-      if (.not. (do_gl .or. do_trf)) return
+      if (.not. (do_gl .or. do_trf)) return     !! no table printed: nothing to do
 
       j = ihru
       
