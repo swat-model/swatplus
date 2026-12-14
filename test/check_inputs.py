@@ -2106,7 +2106,11 @@ def main():
                           "one line per occurrence")
     args = ap.parse_args()
 
-    src_files = sorted(glob.glob(os.path.join(args.repo, SRC_GLOB)))
+    # glob.escape: take the repo path literally, so "[", "]", "*" or "?" in a folder name
+    # are not wildcards (a repo in "swat[1]" must not match, or silently read, "swat1/src").
+    # Only SRC_GLOB's "*.f90" is a pattern.
+    # src_files = sorted(glob.glob(os.path.join(args.repo, SRC_GLOB)))
+    src_files = sorted(glob.glob(os.path.join(glob.escape(args.repo), SRC_GLOB)))
     if not src_files:
         print(f"no source files found under {os.path.join(args.repo, SRC_GLOB)}", file=sys.stderr)
         sys.exit(2)
