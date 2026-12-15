@@ -209,7 +209,6 @@
       in_hru_cell = 1231
       in_res_cell = 1236
       in_canal_cell = 1237
-      in_hru_pump_obs = 1238
       in_lsu_cell = 1229
       in_gw_minl = 1220
       in_transit_time = 1235
@@ -260,8 +259,7 @@
       enddo
       close(in_gw)
 
-      !--- print.prt overrides: when gwflow entries are listed in print.prt, override gwflow.input flags ---
-      !(applied before any gwflow output file is opened)
+      !print.prt overrides gwflow.input flags; applied here so the observation file, flux checks and output files all see them
       if(pco%gwflow_wb%already_read_in) then
         gwflag_day = 0; gwflag_mon = 0; gwflag_yr = 0; gwflag_aa = 0
         if(pco%gwflow_wb%d == 'y') gwflag_day = 1
@@ -271,7 +269,8 @@
         write(out_gw,*) '          print.prt gwflow_wb overrides gwflow.input flags'
       endif
       !heat and solute balance output follow the water balance flags unless print.prt lists them
-      gwflag_heat_day = gwflag_day; gwflag_heat_yr = gwflag_yr; gwflag_heat_aa = gwflag_aa
+      gwflag_heat_day = gwflag_day; gwflag_heat_mon = gwflag_mon
+      gwflag_heat_yr = gwflag_yr; gwflag_heat_aa = gwflag_aa
       gwflag_solute_day = gwflag_day; gwflag_solute_mon = gwflag_mon
       gwflag_solute_yr = gwflag_yr; gwflag_solute_aa = gwflag_aa
       if(pco%gwflow_obs%already_read_in) then
@@ -283,15 +282,10 @@
         gwflag_obs = max(gwflag_obs_day, gwflag_obs_mon, gwflag_obs_yr, gwflag_obs_aa)
         write(out_gw,*) '          print.prt gwflow_obs controls observation well output'
       endif
-      if(pco%gwflow_pump%already_read_in) then
-        gwflag_pump = 0
-        if(pco%gwflow_pump%d == 'y' .or. pco%gwflow_pump%m == 'y' .or. &
-           pco%gwflow_pump%y == 'y' .or. pco%gwflow_pump%a == 'y') gwflag_pump = 1
-        write(out_gw,*) '          print.prt gwflow_pump controls HRU pumping output'
-      endif
       if(pco%gwflow_heat%already_read_in) then
-        gwflag_heat_day = 0; gwflag_heat_yr = 0; gwflag_heat_aa = 0
+        gwflag_heat_day = 0; gwflag_heat_mon = 0; gwflag_heat_yr = 0; gwflag_heat_aa = 0
         if(pco%gwflow_heat%d == 'y') gwflag_heat_day = 1
+        if(pco%gwflow_heat%m == 'y') gwflag_heat_mon = 1
         if(pco%gwflow_heat%y == 'y') gwflag_heat_yr  = 1
         if(pco%gwflow_heat%a == 'y') gwflag_heat_aa  = 1
         write(out_gw,*) '          print.prt gwflow_heat controls heat balance output'
@@ -308,6 +302,13 @@
         gwflag_flux = 0
         if(pco%gwflow_flux%d == 'y' .or. pco%gwflow_flux%y == 'y') gwflag_flux = 1
         write(out_gw,*) '          print.prt gwflow_flux controls canal/pond/tile/chan diagnostic output'
+      endif
+      if(pco%gwflow_cell%already_read_in) then
+        if(pco%gwflow_cell%d == 'y') gwflag_cell_day = 1
+        if(pco%gwflow_cell%m == 'y') gwflag_cell_mon = 1
+        if(pco%gwflow_cell%y == 'y') gwflag_cell_yr  = 1
+        if(pco%gwflow_cell%a == 'y') gwflag_cell_aa  = 1
+        write(out_gw,*) '          print.prt gwflow_cell overrides gwflow.input flags'
       endif
 
       !structured uses the same 1..ncell id space as unstructured, so cell_id_list is the identity
@@ -535,8 +536,16 @@
         if(gw_state(i)%stat > 0) then
           num_active = num_active + 1
         endif
-      enddo
+			enddo
 
+			!calculate largest cell area
+			gw_max_area = 0.
+			do i=1,ncell
+			  if(gw_state(i)%area > gw_max_area) then
+					gw_max_area = gw_state(i)%area
+				endif
+			enddo
+			
       !calculate active area of the watershed, for the gwflow grid
       gwflow_area = 0.
       do i=1,ncell
@@ -618,7 +627,43 @@
         end select
       enddo
       close(in_gw)
-      !(observation well output files are opened in gwflow_output_init)
+      !open files for writing out observation well values
+      if(gwflag_obs_day == 1) then
+        open(out_gwobs,file='gwflow_obs_day.txt')
+        write(out_gwobs,*) 'gwflow observation well daily output (-99 = not simulated)'
+        write(out_gwobs,'(4a6,2a8,a18,5a13)') &
+          'jday','mon','day','yr','unit','gis_id','name', &
+          'head','wt_depth','temperature','no3','p'
+        write(out_gwobs,'(4a6,2a8,a18,5a13)') &
+          '','','','','','','','m','m','degC','mg/L','mg/L'
+      endif
+      if(gwflag_obs_mon == 1) then
+        open(out_gwobs_mon,file='gwflow_obs_mon.txt')
+        write(out_gwobs_mon,*) 'gwflow observation well monthly avg (-99 = not simulated)'
+        write(out_gwobs_mon,'(4a6,2a8,a18,5a13)') &
+          'jday','mon','day','yr','unit','gis_id','name', &
+          'head','wt_depth','temperature','no3','p'
+        write(out_gwobs_mon,'(4a6,2a8,a18,5a13)') &
+          '','','','','','','','m','m','degC','mg/L','mg/L'
+      endif
+      if(gwflag_obs_yr == 1) then
+        open(out_gwobs_yr,file='gwflow_obs_yr.txt')
+        write(out_gwobs_yr,*) 'gwflow observation well annual avg (-99 = not simulated)'
+        write(out_gwobs_yr,'(4a6,2a8,a18,5a13)') &
+          'jday','mon','day','yr','unit','gis_id','name', &
+          'head','wt_depth','temperature','no3','p'
+        write(out_gwobs_yr,'(4a6,2a8,a18,5a13)') &
+          '','','','','','','','m','m','degC','mg/L','mg/L'
+      endif
+      if(gwflag_obs_aa == 1) then
+        open(out_gwobs_aa,file='gwflow_obs_aa.txt')
+        write(out_gwobs_aa,*) 'gwflow observation well avg annual (-99 = not simulated)'
+        write(out_gwobs_aa,'(4a6,2a8,a18,5a13)') &
+          'jday','mon','day','yr','unit','gis_id','name', &
+          'head','wt_depth','temperature','no3','p'
+        write(out_gwobs_aa,'(4a6,2a8,a18,5a13)') &
+          '','','','','','','','m','m','degC','mg/L','mg/L'
+      endif
       gw_output_index = 1
       !if structured grid, then convert cell ids
       if(grid_type == "structured") then
@@ -889,66 +934,7 @@
         !flux output file
       endif
 
-      !groundwater pumping (irrigation) -----------------------------------------------------------
-      write(out_gw,*) '          groundwater pumping for irrigation'
-      !flux output file
-      !track pumped volume for each irrigated HRU
-      allocate(hru_pump(sp_ob%hru))
-      allocate(hru_pump_mo(sp_ob%hru))
-      allocate(hru_pump_yr(sp_ob%hru))
-      allocate(hru_pump_aa(sp_ob%hru))
-      hru_pump = 0.
-      hru_pump_mo = 0.
-      hru_pump_yr = 0.
-      hru_pump_aa = 0.
-      if(gwflag_pump == 1) then
-        open(out_hru_pump_day,file='gwflow_hru_pump_day.txt')
-        write(out_hru_pump_day,*) 'gwflow HRU pumping for irrigation (m3/day)'
-        write(out_hru_pump_day,'(4a6,2a8,a18,a13)') &
-          'jday','mon','day','yr','unit','gis_id','name','pump_allo'
-        write(out_hru_pump_day,'(4a6,2a8,a18,a13)') &
-          '','','','','','','','m3/day'
-        open(out_hru_pump_mo,file='gwflow_hru_pump_mon.txt')
-        write(out_hru_pump_mo,*) 'gwflow HRU pumping for irrigation monthly total (m3)'
-        write(out_hru_pump_mo,'(4a6,2a8,a18,a13)') &
-          'jday','mon','day','yr','unit','gis_id','name','pump_allo'
-        write(out_hru_pump_mo,'(4a6,2a8,a18,a13)') &
-          '','','','','','','','m3'
-        open(out_hru_pump_yr,file='gwflow_hru_pump_yr.txt')
-        write(out_hru_pump_yr,*) 'gwflow HRU pumping for irrigation annual total (m3)'
-        write(out_hru_pump_yr,'(4a6,2a8,a18,a13)') &
-          'jday','mon','day','yr','unit','gis_id','name','pump_allo'
-        write(out_hru_pump_yr,'(4a6,2a8,a18,a13)') &
-          '','','','','','','','m3'
-        open(out_hru_pump_aa,file='gwflow_hru_pump_aa.txt')
-        write(out_hru_pump_aa,*) 'gwflow HRU pumping for irrigation avg annual (m3/yr)'
-        write(out_hru_pump_aa,'(4a6,2a8,a18,a13)') &
-          'jday','mon','day','yr','unit','gis_id','name','pump_allo'
-        write(out_hru_pump_aa,'(4a6,2a8,a18,a13)') &
-          '','','','','','','','m3/yr'
-      endif
-      inquire(file='hru_pump.gw',exist=i_exist)
-      if(i_exist) then
-        hru_pump_flag = 1
-        open(in_hru_pump_obs,file='hru_pump.gw')
-        read(in_hru_pump_obs,*)
-        read(in_hru_pump_obs,*) num_hru_pump_obs
-        allocate(hru_pump_ids(num_hru_pump_obs))
-        do i=1,num_hru_pump_obs
-          read(in_hru_pump_obs,*) hru_pump_ids(i)
-        enddo
-        allocate(hru_pump_obs(num_hru_pump_obs))
-        hru_pump_obs = 0.
-        if(gwflag_pump == 1) then
-          open(out_hru_pump_obs,file='gwflow_cell_wb_ppag_obs_day.txt')
-          write(out_hru_pump_obs,*) 'Daily groundwater pumping (m3) for specified HRUs'
-          write(out_hru_pump_obs,*) 'Columns = HRUs (same order as in gwflow.hru_pump_observe)'
-          write(out_hru_pump_obs,*) 'Time(day)    Daily pumping (m3)'
-        endif
-      endif
-
       !groundwater pumping (specified) ------------------------------------------------------------
-
       if(gw_pumpex_flag == 1) then
       inquire(file='pumpex.gw',exist=i_exist)
       if(i_exist) then
@@ -1514,9 +1500,31 @@
           gw_heat_ss(i)%fpln = 0.
           gw_heat_ss(i)%canl = 0.
           gw_heat_ss(i)%totl = 0.
-        enddo
+				enddo
 
         !allocate grid source/sink arrays
+				!monthly
+				allocate(gw_heat_ss_mo(ncell))
+        do i=1,ncell
+          gw_heat_ss_mo(i)%rech = 0.
+          gw_heat_ss_mo(i)%gwet = 0.
+          gw_heat_ss_mo(i)%gwsw = 0.
+          gw_heat_ss_mo(i)%swgw = 0.
+          gw_heat_ss_mo(i)%satx = 0.
+          gw_heat_ss_mo(i)%soil = 0.
+          gw_heat_ss_mo(i)%latl = 0.
+          gw_heat_ss_mo(i)%disp = 0.
+          gw_heat_ss_mo(i)%bndr = 0.
+          gw_heat_ss_mo(i)%ppag = 0.
+          gw_heat_ss_mo(i)%ppex = 0.
+          gw_heat_ss_mo(i)%tile = 0.
+          gw_heat_ss_mo(i)%resv = 0.
+          gw_heat_ss_mo(i)%wetl = 0.
+          gw_heat_ss_mo(i)%fpln = 0.
+          gw_heat_ss_mo(i)%canl = 0.
+					gw_heat_ss_mo(i)%phyt = 0.
+        enddo
+				
         !annual
         allocate(gw_heat_ss_yr(ncell))
         do i=1,ncell
@@ -1536,8 +1544,33 @@
           gw_heat_ss_yr(i)%wetl = 0.
           gw_heat_ss_yr(i)%fpln = 0.
           gw_heat_ss_yr(i)%canl = 0.
-        enddo
+					gw_heat_ss_yr(i)%phyt = 0.
+				enddo
 
+				!average annual
+        allocate(gw_heat_ss_aa(ncell))
+				allocate(gw_temp_sum_aa(ncell))
+        do i=1,ncell
+          gw_heat_ss_aa(i)%rech = 0.
+          gw_heat_ss_aa(i)%gwet = 0.
+          gw_heat_ss_aa(i)%gwsw = 0.
+          gw_heat_ss_aa(i)%swgw = 0.
+          gw_heat_ss_aa(i)%satx = 0.
+          gw_heat_ss_aa(i)%soil = 0.
+          gw_heat_ss_aa(i)%latl = 0.
+          gw_heat_ss_aa(i)%disp = 0.
+          gw_heat_ss_aa(i)%bndr = 0.
+          gw_heat_ss_aa(i)%ppag = 0.
+          gw_heat_ss_aa(i)%ppex = 0.
+          gw_heat_ss_aa(i)%tile = 0.
+          gw_heat_ss_aa(i)%resv = 0.
+          gw_heat_ss_aa(i)%wetl = 0.
+          gw_heat_ss_aa(i)%fpln = 0.
+          gw_heat_ss_aa(i)%canl = 0.
+					gw_heat_ss_aa(i)%phyt = 0.
+					gw_temp_sum_aa(i) = 0.
+        enddo
+				
         !temperature at observation cells
         allocate(gw_obs_temp(gw_num_obs_wells))
         gw_obs_temp = 0.
@@ -1649,7 +1682,6 @@
         !read in solute parameters
         allocate(canal_out_conc(gw_nsolute))
         canal_out_conc = 0.
-        !temporary diversion concentration arrays (to be replaced by wallo transfer in Phase 7)
         allocate(div_conc_salt(cs_db%num_salts,sp_ob%recall), source = 0.)
         allocate(div_conc_cs(cs_db%num_cs,sp_ob%recall), source = 0.)
         read(in_gw,*) header
@@ -1852,17 +1884,112 @@
           enddo
         enddo
         !allocate all mass arrays for sources and sinks
-        allocate(gwsol_ss(ncell))
+        allocate(gw_sol_ss(ncell))
+				allocate(gw_sol_ss_mo(ncell))
+        allocate(gw_sol_ss_yr(ncell))
+				allocate(gw_sol_ss_aa(ncell))
+				allocate(gw_conc_sum_aa(ncell,gw_nsolute))
         do i=1,ncell
-          allocate(gwsol_ss(i)%solute(gw_nsolute))
-        enddo
-        !allocate all mass arrays for sums of sources and sinks
-        allocate(gwsol_ss_sum(ncell))
-        allocate(gwsol_ss_sum_mo(ncell))
-        do i=1,ncell
-          allocate(gwsol_ss_sum(i)%solute(gw_nsolute))
-          allocate(gwsol_ss_sum_mo(i)%solute(gw_nsolute))
-        enddo
+					allocate(gw_sol_ss(i)%solute(gw_nsolute)) 
+					allocate(gw_sol_ss_mo(i)%solute(gw_nsolute))
+          allocate(gw_sol_ss_yr(i)%solute(gw_nsolute))
+					allocate(gw_sol_ss_aa(i)%solute(gw_nsolute))
+				enddo
+        !grid totals for monthly, yearly and average annual solute output
+        allocate(gw_sol_grid_mo%solute(gw_nsolute))
+        allocate(gw_sol_grid_yr%solute(gw_nsolute))
+        allocate(gw_sol_grid_aa%solute(gw_nsolute))
+				!zero out to begin simulation
+				do i=1,ncell
+					do j=1,gw_nsolute
+					  !daily
+            gw_sol_ss(i)%solute(j)%rech = 0.
+            gw_sol_ss(i)%solute(j)%gwsw = 0.
+            gw_sol_ss(i)%solute(j)%swgw = 0.
+            gw_sol_ss(i)%solute(j)%soil = 0.
+            gw_sol_ss(i)%solute(j)%satx = 0.
+            gw_sol_ss(i)%solute(j)%ppag = 0.
+            gw_sol_ss(i)%solute(j)%ppex = 0.
+            gw_sol_ss(i)%solute(j)%tile = 0.
+            gw_sol_ss(i)%solute(j)%resv = 0.
+            gw_sol_ss(i)%solute(j)%wetl = 0.
+            gw_sol_ss(i)%solute(j)%fpln = 0.
+            gw_sol_ss(i)%solute(j)%canl = 0.
+            gw_sol_ss(i)%solute(j)%pond = 0.
+            gw_sol_ss(i)%solute(j)%advn = 0.
+            gw_sol_ss(i)%solute(j)%disp = 0.
+            gw_sol_ss(i)%solute(j)%rcti = 0.
+					  gw_sol_ss(i)%solute(j)%rcto = 0.
+					  gw_sol_ss(i)%solute(j)%minl = 0.
+					  gw_sol_ss(i)%solute(j)%sorb = 0.
+					  gw_sol_ss(i)%solute(j)%totl = 0.	
+						!monthly
+						gw_sol_ss_mo(i)%solute(j)%rech = 0.
+            gw_sol_ss_mo(i)%solute(j)%gwsw = 0.
+            gw_sol_ss_mo(i)%solute(j)%swgw = 0.
+            gw_sol_ss_mo(i)%solute(j)%soil = 0.
+            gw_sol_ss_mo(i)%solute(j)%satx = 0.
+            gw_sol_ss_mo(i)%solute(j)%ppag = 0.
+            gw_sol_ss_mo(i)%solute(j)%ppex = 0.
+            gw_sol_ss_mo(i)%solute(j)%tile = 0.
+            gw_sol_ss_mo(i)%solute(j)%resv = 0.
+            gw_sol_ss_mo(i)%solute(j)%wetl = 0.
+            gw_sol_ss_mo(i)%solute(j)%fpln = 0.
+            gw_sol_ss_mo(i)%solute(j)%canl = 0.
+            gw_sol_ss_mo(i)%solute(j)%pond = 0.
+            gw_sol_ss_mo(i)%solute(j)%advn = 0.
+            gw_sol_ss_mo(i)%solute(j)%disp = 0.
+            gw_sol_ss_mo(i)%solute(j)%rcti = 0.
+					  gw_sol_ss_mo(i)%solute(j)%rcto = 0.
+					  gw_sol_ss_mo(i)%solute(j)%minl = 0.
+					  gw_sol_ss_mo(i)%solute(j)%sorb = 0.
+					  gw_sol_ss_mo(i)%solute(j)%totl = 0.	
+						!yearly
+						gw_sol_ss_yr(i)%solute(j)%rech = 0.
+            gw_sol_ss_yr(i)%solute(j)%gwsw = 0.
+            gw_sol_ss_yr(i)%solute(j)%swgw = 0.
+            gw_sol_ss_yr(i)%solute(j)%soil = 0.
+            gw_sol_ss_yr(i)%solute(j)%satx = 0.
+            gw_sol_ss_yr(i)%solute(j)%ppag = 0.
+            gw_sol_ss_yr(i)%solute(j)%ppex = 0.
+            gw_sol_ss_yr(i)%solute(j)%tile = 0.
+            gw_sol_ss_yr(i)%solute(j)%resv = 0.
+            gw_sol_ss_yr(i)%solute(j)%wetl = 0.
+            gw_sol_ss_yr(i)%solute(j)%fpln = 0.
+            gw_sol_ss_yr(i)%solute(j)%canl = 0.
+            gw_sol_ss_yr(i)%solute(j)%pond = 0.
+            gw_sol_ss_yr(i)%solute(j)%advn = 0.
+            gw_sol_ss_yr(i)%solute(j)%disp = 0.
+            gw_sol_ss_yr(i)%solute(j)%rcti = 0.
+					  gw_sol_ss_yr(i)%solute(j)%rcto = 0.
+					  gw_sol_ss_yr(i)%solute(j)%minl = 0.
+					  gw_sol_ss_yr(i)%solute(j)%sorb = 0.
+					  gw_sol_ss_yr(i)%solute(j)%totl = 0.	
+						!average annual
+						gw_sol_ss_aa(i)%solute(j)%rech = 0.
+            gw_sol_ss_aa(i)%solute(j)%gwsw = 0.
+            gw_sol_ss_aa(i)%solute(j)%swgw = 0.
+            gw_sol_ss_aa(i)%solute(j)%soil = 0.
+            gw_sol_ss_aa(i)%solute(j)%satx = 0.
+            gw_sol_ss_aa(i)%solute(j)%ppag = 0.
+            gw_sol_ss_aa(i)%solute(j)%ppex = 0.
+            gw_sol_ss_aa(i)%solute(j)%tile = 0.
+            gw_sol_ss_aa(i)%solute(j)%resv = 0.
+            gw_sol_ss_aa(i)%solute(j)%wetl = 0.
+            gw_sol_ss_aa(i)%solute(j)%fpln = 0.
+            gw_sol_ss_aa(i)%solute(j)%canl = 0.
+            gw_sol_ss_aa(i)%solute(j)%pond = 0.
+            gw_sol_ss_aa(i)%solute(j)%advn = 0.
+            gw_sol_ss_aa(i)%solute(j)%disp = 0.
+            gw_sol_ss_aa(i)%solute(j)%rcti = 0.
+					  gw_sol_ss_aa(i)%solute(j)%rcto = 0.
+					  gw_sol_ss_aa(i)%solute(j)%minl = 0.
+					  gw_sol_ss_aa(i)%solute(j)%sorb = 0.
+					  gw_sol_ss_aa(i)%solute(j)%totl = 0.
+						gw_conc_sum_aa(i,j) = 0.
+					enddo
+				enddo
+				
         !open output files for each source/sink type
         !recharge
         allocate(gw_rechsol(sp_ob%hru,gw_nsolute))
@@ -2346,23 +2473,20 @@
       !(channel observation cells: now the obs column of chancell.gw, handled with channel-cell
       ! processing above; no separate file)
 
-      !prepare hydrograph separation array (daily output, written only when daily gwflow output is on)
+      !prepare hydrograph separation array
       allocate(hydsep_flag(sp_ob%chandeg))
-      hydsep_flag = 0
-      if(gwflag_day == 1) hydsep_flag = 1  !enable hydrograph separation output for all channels
+      hydsep_flag = 1  !enable hydrograph separation output for all channels
       allocate(chan_hyd_sep(sp_ob%chandeg,6))
       chan_hyd_sep = 0.
-      if(gwflag_day == 1) then
-        open(out_hyd_sep,file='gwflow_chan_hydsep_day.txt')
-        write(out_hyd_sep,*) 'gwflow channel hydrograph separation (m3/sec)'
-        write(out_hyd_sep,'(4a6,2a8,a18,7a13)') &
-          'jday','mon','day','yr','unit','gis_id','name', &
-          'surf_runoff','lateral','gw_discharge','stream_seep', &
-          'satex_gw','satex_sw','tile_drain'
-        write(out_hyd_sep,'(4a6,2a8,a18,7a13)') &
-          '','','','','','','', &
-          'm3/s','m3/s','m3/s','m3/s','m3/s','m3/s','m3/s'
-      endif
+      open(out_hyd_sep,file='gwflow_chan_hydsep_day.txt')
+      write(out_hyd_sep,*) 'gwflow channel hydrograph separation (m3/sec)'
+      write(out_hyd_sep,'(4a6,2a8,a18,7a13)') &
+        'jday','mon','day','yr','unit','gis_id','name', &
+        'surf_runoff','lateral','gw_discharge','stream_seep', &
+        'satex_gw','satex_sw','tile_drain'
+      write(out_hyd_sep,'(4a6,2a8,a18,7a13)') &
+        '','','','','','','', &
+        'm3/s','m3/s','m3/s','m3/s','m3/s','m3/s','m3/s'
 
       !gwflow record file (skip line)
       write(out_gw,*)

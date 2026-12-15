@@ -27,6 +27,7 @@
       use calibration_data_module
       use time_module
       use channel_velocity_module
+      use gwflow_module, only : gw_rho,gw_cp,gw_heat_flag
 
       implicit none
       
@@ -114,6 +115,7 @@
       real :: bulk_co
       real :: eps 
       real :: tdx_cal
+			real :: chan_heat,heat_flux_snow,heat_flux_latl,heat_flux_surf,chan_temp
       integer :: in
 
       
@@ -332,8 +334,21 @@
       surf_contr = sur_lat_coef * (surf_lag_coef * t_surf) * q_ru_surf 
 
     !  mixing of components
-      if(bsn_cc%gwflow == 1) then !groundwater contribution handled in gwflow subroutines
-          tw_local = (sno_contr + lat_contr + surf_contr) / q_ru_wyld	 
+      !! gwflow with heat transport: mix the land-phase heat into the channel heat from gwflow (rtb);
+      !! gwflow without heat: groundwater contribution handled in gwflow subroutines
+      if(bsn_cc%gwflow == 1 .and. gw_heat_flag == 1) then
+				chan_temp = ht1%temp
+				chan_heat = ht1%temp * gw_rho * gw_cp * ht1%flo
+				heat_flux_snow = sno_coef * (surf_lag_coef * t_sno) * gw_rho * gw_cp * (q_ru_sno*86400.)
+				heat_flux_latl = sur_lat_coef * (lat_lag_coef * t_lat) * gw_rho * gw_cp * (q_ru_lat*86400.)
+				heat_flux_surf = sur_lat_coef * (surf_lag_coef * t_surf) * gw_rho * gw_cp * (q_ru_surf*86400.)
+				chan_heat = chan_heat + heat_flux_snow + heat_flux_latl + heat_flux_surf
+				if(ht1%flo > 0.) then
+				  ht1%temp = chan_heat / (gw_rho * gw_cp * ht1%flo)
+				endif
+			  tw_local = ht1%temp
+      else if(bsn_cc%gwflow == 1) then
+          tw_local = (sno_contr + lat_contr + surf_contr) / q_ru_wyld
       else
           tw_local = (sno_contr + gw_contr + lat_contr + surf_contr) / q_ru_wyld
       endif

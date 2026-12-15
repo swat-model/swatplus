@@ -14,7 +14,7 @@
       use time_module
       use ch_salt_module !rtb salt
       use ch_cs_module !rtb cs
-      use gwflow_module, only: flood_freq !rtb gwflow
+      use gwflow_module, only: flood_freq, gw_heat_flag !rtb gwflow
       use ch_pesticide_module               !!!  nbs added 7-20-23
       use channel_velocity_module
       use water_allocation_module
@@ -110,10 +110,19 @@
       ht1%temp = 5.0 + 0.75 * wst(iwst)%weat%tave
       wtemp = 5.0 + 0.75 * wst(iwst)%weat%tave
 
+      !rtb: use the previous day's stored water temperature (calculated in ch_temp)
+      !! only for gwflow models with heat transport; other models keep the air temperature
+      !! estimate above until ch_temp gives stable temperatures at low flow
+      !! (ch_temp still runs for all models)
+      if (bsn_cc%gwflow == 1 .and. gw_heat_flag == 1) then
+        ht1%temp = ch_stor(ich)%temp
+        wtemp = ch_stor(ich)%temp
+      end if
+
       if (sd_ch(ich)%msk%nsteps == 1) then
         ob(icmd)%tsin(1) = ht1%flo
-      end if
-            
+			end if
+      
       !! if connected to aquifer - add flow
       if (sd_ch(ich)%aqu_link > 0) then
         iaq = sd_ch(ich)%aqu_link
@@ -148,8 +157,8 @@
         call gwflow_canal(ich) !channel --> canal seepage
         call gwflow_tile(ich) !groundwater --> channel
         call gwflow_satexcess(ich) !groundwater --> channel
-      end if
-      
+			end if
+
       !! set inflow hyds for printing
       chsd_d(ich)%flo_in = ht1%flo / 86400.     !flow for morphology output - m3/s
       chsd_d(ich)%flo_in_mm = ht1%flo / (10. * ob(icmd)%area_ha)   !flow in mm
@@ -351,11 +360,11 @@
           hcs2%cs(ics) = scoef * hcs3%cs(ics)
           ch_water(ich)%cs(ics) = hcs3%cs(ics) - hcs2%cs(ics)
         end do
-      end if
+			end if
       
-      !! calculate stream temperature (component mixing model)
+			!! calculate stream temperature (component mixing model)
       call ch_temp
-      
+			
       !! set constituents for routing
       if (cs_db%num_pests > 0) then
         obcs(icmd)%hd(1)%pest = hcs2%pest

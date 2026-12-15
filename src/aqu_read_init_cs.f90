@@ -79,14 +79,14 @@
           
           !! initial pesticides
           do isp_ini = 1, imax
-            if (aqu_init_dat_c_cs(isp_ini)%name == aqudb(iaq)%aqu_ini) then
+            if (aqu_init_dat_c_cs(isp_ini)%name == aqudb(iaqdb)%aqu_ini) then
               do ics = 1, db_mx%pestw_ini
                 if (aqu_init_dat_c_cs(isp_ini)%pest == pest_init_name(ics)) then
                   !! initialize pesticides in aquifer water and benthic from input data
                   do ipest = 1, cs_db%num_pests
                     !! kg/ha = mg/kg (ppm) * t/m3  * m * 10000.m2/ha * 1000kg/t * kg/1000000 mg
                     !! assume bulk density of 2.0 t/m3
-                    cs_aqu(iaq)%pest(ipest) = pest_water_ini(ics)%water(ipest) * 2.0 * aqudb(iaq)%dep_bot * 10.
+                    cs_aqu(iaq)%pest(ipest) = pest_water_ini(ics)%water(ipest) * 2.0 * aqudb(iaqdb)%dep_bot * 10.
                   end do
                   exit
                 end if
@@ -96,7 +96,7 @@
            
           !! initial pathogens
           do isp_ini = 1, imax
-            if (aqu_init_dat_c_cs(isp_ini)%name == aqudb(iaq)%aqu_ini) then
+            if (aqu_init_dat_c_cs(isp_ini)%name == aqudb(iaqdb)%aqu_ini) then
               do ics = 1, db_mx%pathw_ini
                 if (aqu_init_dat_c_cs(isp_ini)%path == path_init_name(ics)) then
                   !! initialize pathogens in aquifer water and benthic from input data
