@@ -14,6 +14,8 @@
       do isrc = 1, mallo(imallo)%src_obs
         !! sum output (stored, produced, and withdrawals for each source
         mallo(imallo)%src(isrc)%bal_m = mallo(imallo)%src(isrc)%bal_m + mallo(imallo)%src(isrc)%bal_d
+        !! FG - storage is a state, not a flow: report the end-of-period value
+        mallo(imallo)%src(isrc)%bal_m%stor = mallo(imallo)%src(isrc)%bal_d%stor
       
 !!!!! daily print
         if (pco%water_allo%d == "y") then   !!using region water balance print codes for now
@@ -27,12 +29,18 @@
            end if
         end if
 
-        mallo(imallo)%src(isrc)%bal_d = malloz
+        !mallo(imallo)%src(isrc)%bal_d = malloz
+        !! FG - reset only the daily flows.  zeroing all of bal_d emptied the
+        !! storage every day, so manure produced on the 1st could only be applied
+        !! that same day.
+        mallo(imallo)%src(isrc)%bal_d%prod = 0.
+        mallo(imallo)%src(isrc)%bal_d%withdr = 0.
 
 !!!!! monthly print
         if (time%end_mo == 1) then
           !! sum output (stored, produced, and withdrawals for each source
           mallo(imallo)%src(isrc)%bal_y = mallo(imallo)%src(isrc)%bal_y + mallo(imallo)%src(isrc)%bal_m
+          mallo(imallo)%src(isrc)%bal_y%stor = mallo(imallo)%src(isrc)%bal_m%stor
           
           if (pco%water_allo%m == "y") then
           write (3202,100) time%day, time%mo, time%day_mo, time%yrc, itrn, mallo(imallo)%src(isrc)%num,                &

@@ -10,6 +10,7 @@
         integer :: src_obj = 0
         real :: app_t_ha = 0.
         integer :: app_method = 0
+        integer :: iac = 0                  !action number in the manure demand decision table
       end type manure_demand_amount
       type (manure_demand_amount) :: manure_amtz
       

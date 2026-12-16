@@ -120,6 +120,7 @@
               mallo(imallo)%trn(itrn)%manure_amt%src_obj = d_tbl%act(iac)%ob_num    !amount applied - t/ha
               mallo(imallo)%trn(itrn)%manure_amt%app_t_ha = d_tbl%act(iac)%const    !manure source object number
               mallo(imallo)%trn(itrn)%manure_amt%app_method = d_tbl%act_app(iac)    !manure application method
+              mallo(imallo)%trn(itrn)%manure_amt%iac = iac                          !action number - counted in mallo_control when applied
             end if
 
           !irrigation demand - hru action

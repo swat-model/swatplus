@@ -68,6 +68,9 @@
                    mallo(imro)%src(i)%lat, mallo(imro)%src(i)%long, mallo(imro)%src(i)%stor_init,       & 
                    mallo(imro)%src(i)%stor_max, mallo(imro)%src(i)%prod_mon
             
+            !! FG - start storage at its initial value (stor_init was read but never used)
+            mallo(imro)%src(i)%bal_d%stor = mallo(imro)%src(i)%stor_init
+
             !xwalk fert name with fertilizer data base
             do idb = 1, db_mx%fertparm
               if (mallo(imro)%src(i)%manure_typ == fertdb(idb)%fertnm) then
