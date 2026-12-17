@@ -9,7 +9,7 @@
          yr_skip, latq, sepbtm, igrz, grz_dbid, iseptic, i_sep, filterw, sed_con, soln_con, solp_con,       &
          orgn_con, orgp_con, cnday, percn, tileno3, sedorgn, sedorgp, surqno3, latno3,            &
          surqsolp, sedminpa, sedminps, fertn, fertp, fixn, grazn, grazp, ipl, qp_cms, qtile,      &
-         snofall, snomlt, usle, canev, ep_day, es_day, etday, inflpcp, isep, iwgen, ls_overq,     &
+         snofall, snomlt, usle, canstor, canev, ep_day, es_day, etday, inflpcp, isep, iwgen, ls_overq,     &
          nd_30, pet_day, precip_eff, qday, latqrunon, gwsoilq, satexq, surf_bs, bss, bss_ex, brt, &
          gwsoiln, gwsoilp, satexq_chan, surqsalt, latqsalt, tilesalt, percsalt, urbqsalt,         & !rtb gwflow; rtb salt
          wetqsalt, wtspsalt, gwupsalt, surqcs, latqcs, tilecs, perccs, gwupcs, sedmcs, urbqcs,    &
@@ -88,6 +88,7 @@
       integer :: hru_rcv
       real :: rto
       real :: sw_volume_begin = 0.
+      real :: canopy_before
       real :: soil_prof_labp = 0.
       real :: sum_conc = 0.              !rtb salt
       real :: sum_mass = 0.              !rtb salt
@@ -258,10 +259,12 @@
         !! calculate soil temperature for soil layers
         call stmp_solt
         
-        !!compute canopy interception
-        if (bsn_cc%gampt == 1) then
-          call sq_canopyint
-        end if
+        !! Capture precipitation at the canopy before snow, runon and irrigation adjust it.
+        canopy_before = canstor(j)
+        if (bsn_cc%gampt == 1) call sq_canopyint
+        hwb_d(j)%canopy_int = max(0., canstor(j) - canopy_before)
+        hwb_d(j)%throughfall = precip_eff
+        if (time%step > 1) hwb_d(j)%throughfall = sum(w%ts(:time%step))
 
         !! compute snow melt
         call sq_snom
@@ -743,6 +746,7 @@
         !! add evap from impounded water (wetland) to et and esoil
         hwb_d(j)%et = etday     !es_day already includes ponded water evaporation
         hwb_d(j)%ecanopy = canev
+        hwb_d(j)%canopy_stor = canstor(j)
         hwb_d(j)%eplant = ep_day
         hwb_d(j)%esoil = es_day
         hwb_d(j)%wet_evap = hru(j)%water_evap 

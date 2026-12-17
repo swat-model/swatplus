@@ -45,6 +45,9 @@
         real :: wet_evap = 0.         !mm H2O	     |evaporation from wetland surface
         real :: wet_out = 0.          !mm H2O	     |outflow (spill) from wetland
         real :: wet_stor = 0.         !mm H2O	     |volume stored in wetland at end of time period
+        real :: canopy_int = 0.       !mm H2O        |precipitation added to canopy storage
+        real :: throughfall = 0.      !mm H2O        |precipitation passing through the canopy
+        real :: canopy_stor = 0.      !mm H2O        |canopy water storage at the end of the period
       end type output_waterbal
        
       type (output_waterbal), pointer :: h
@@ -299,6 +302,9 @@
         character (len=12) :: wet_evap   =  "    wet_evap"
         character (len=12) :: wet_oflo   =  "    wet_oflo"
         character (len=12) :: wet_stor   =  "    wet_stor"
+        character (len=12) :: canopy_int  =  "  canopy_int"
+        character (len=12) :: throughfall =  " throughfall"
+        character (len=12) :: canopy_stor =  " canopy_stor"
         character (len=16) :: plt_cov    =  "   plant_cov    "
         character (len=30) :: mgt_ops    =  "   mgt_ops      "
       end type output_waterbal_header      
@@ -354,6 +360,9 @@
         character (len=12) :: wet_evap   =  "          mm"
         character (len=12) :: wet_oflo   =  "          mm"
         character (len=12) :: wet_stor   =  "          mm"
+        character (len=12) :: canopy_int  =  "          mm"
+        character (len=12) :: throughfall =  "          mm"
+        character (len=12) :: canopy_stor =  "          mm"
       end type output_waterbal_header_units      
       type (output_waterbal_header_units) :: wb_hdr_units
          
@@ -939,6 +948,9 @@
         hru3%perc = hru1%perc + hru2%perc
         hru3%et = hru1%et + hru2%et
         hru3%ecanopy = hru1%ecanopy + hru2%ecanopy
+        hru3%canopy_int = hru1%canopy_int + hru2%canopy_int
+        hru3%throughfall = hru1%throughfall + hru2%throughfall
+        hru3%canopy_stor = hru1%canopy_stor + hru2%canopy_stor
         hru3%eplant = hru1%eplant + hru2%eplant
         hru3%esoil = hru1%esoil + hru2%esoil
         hru3%surq_cont = hru1%surq_cont + hru2%surq_cont
@@ -1103,6 +1115,9 @@
         hru2%perc = hru1%perc / const
         hru2%et = hru1%et / const
         hru2%ecanopy = hru1%ecanopy / const
+        hru2%canopy_int = hru1%canopy_int / const
+        hru2%throughfall = hru1%throughfall / const
+        hru2%canopy_stor = hru1%canopy_stor / const
         hru2%eplant = hru1%eplant / const
         hru2%esoil = hru1%esoil / const
         hru2%surq_cont = hru1%surq_cont / const 
@@ -1147,6 +1162,9 @@
         hru2%perc = hru1%perc
         hru2%et = hru1%et
         hru2%ecanopy = hru1%ecanopy
+        hru2%canopy_int = hru1%canopy_int
+        hru2%throughfall = hru1%throughfall
+        hru2%canopy_stor = hru1%canopy_stor
         hru2%eplant = hru1%eplant
         hru2%esoil = hru1%esoil
         hru2%surq_cont = hru1%surq_cont
@@ -1195,6 +1213,9 @@
         hru2%perc = hru1%perc * const
         hru2%et = hru1%et * const
         hru2%ecanopy = hru1%ecanopy * const
+        hru2%canopy_int = hru1%canopy_int * const
+        hru2%throughfall = hru1%throughfall * const
+        hru2%canopy_stor = hru1%canopy_stor * const
         hru2%eplant = hru1%eplant * const
         hru2%esoil = hru1%esoil * const
         hru2%surq_cont = hru1%surq_cont * const 

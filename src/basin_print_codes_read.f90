@@ -172,6 +172,14 @@
             if (eof < 0) exit
             if (name == "") cycle
             select case(name) 
+               case("basin_crop")
+                  if (pco%crop_bsn%already_read_in) then
+                     result = print_prt_error(name)
+                  else
+                     backspace (107)
+                     read (107,*,iostat=eof) name, pco%crop_bsn%d, pco%crop_bsn%m, pco%crop_bsn%y, pco%crop_bsn%a
+                     pco%crop_bsn%already_read_in = .true.
+                  endif
                case("basin_wb")
                   if (pco%wb_bsn%already_read_in) then
                      result = print_prt_error(name)

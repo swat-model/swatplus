@@ -19,6 +19,8 @@
       allocate (plts_bsn(db_mx%plantparm))
       allocate (bsn_crop_yld(db_mx%plantparm))
       allocate (bsn_crop_yld_aa(db_mx%plantparm))
+      allocate (bsn_crop_yld_day(db_mx%plantparm), source=bsn_crop_yld_z)
+      allocate (bsn_crop_yld_mon(db_mx%plantparm), source=bsn_crop_yld_z)
       
       !!assign land use pointers for the hru
       !!allocate and initialize land use and management
