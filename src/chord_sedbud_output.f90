@@ -21,10 +21,10 @@
         
         !! daily print
         if (pco%sd_chan%d == "y") then
-            write (3161,*) time%day, time%mo, time%day_mo, time%yrc, iord, chsedbud_ave(ch_morph_ord(iord), nch)
+            write (3161,*) time%day, time%mo, time%day_mo, time%yrc, iord, nch, chsedbud_ave(ch_morph_ord(iord), nch)
 
           if (pco%csvout == "y") then
-          write (3165,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, iord, chsedbud_ave(ch_morph_ord(iord), nch)
+          write (3165,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, iord, nch, chsedbud_ave(ch_morph_ord(iord), nch)
           end if
         end if
        
@@ -37,10 +37,10 @@
           ch_morph_ordy(iord) = ch_morph_ordy(iord) + ch_morph_ordm(iord)   
 
           if (pco%sd_chan%m == "y") then
-          write (3162,*) time%day, time%mo, time%day_mo, time%yrc, iord, chsedbud_ave(ch_morph_ordm(iord), nch)
+          write (3162,*) time%day, time%mo, time%day_mo, time%yrc, iord, nch, chsedbud_ave(ch_morph_ordm(iord), nch)
  
           if (pco%csvout == "y") then
-          write (3166,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, iord, chsedbud_ave(ch_morph_ordm(iord), nch)
+          write (3166,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, iord, nch, chsedbud_ave(ch_morph_ordm(iord), nch)
           end if
           end if
 
@@ -55,10 +55,10 @@
         ch_morph_ordy(iord) =  ch_morph_ordy(iord) + ch_morph_ordm(iord)
           
         if (pco%sd_chan%y == "y") then
-          write (3163,*) time%day, time%mo, time%day_mo, time%yrc, iord, chsedbud_ave(ch_morph_ordy(iord), nch)
+          write (3163,*) time%day, time%mo, time%day_mo, time%yrc, iord, nch, chsedbud_ave(ch_morph_ordy(iord), nch)
   
               if (pco%csvout == "y") then
-          write (3167,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, iord, chsedbud_ave(ch_morph_ordy(iord), nch)
+          write (3167,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, iord, nch, chsedbud_ave(ch_morph_ordy(iord), nch)
           end if
         end if
 
@@ -78,10 +78,10 @@
         ch_morph_orda(iord) = ch_morph_orda(iord) / time%yrs_prt
 
         if (pco%sd_chan%a == "y") then
-        write (3164,*) time%day, time%mo, time%day_mo, time%yrc, iord, chsedbud_ave(ch_morph_orda(iord), nch)
+        write (3164,*) time%day, time%mo, time%day_mo, time%yrc, iord, nch, chsedbud_ave(ch_morph_orda(iord), nch)
 
         if (pco%csvout == "y") then
-        write (3168,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, iord, chsedbud_ave(ch_morph_orda(iord), nch)
+        write (3168,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, iord, nch, chsedbud_ave(ch_morph_orda(iord), nch)
         end if
        end if
       end if

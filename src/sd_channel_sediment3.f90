@@ -77,6 +77,34 @@
       !sd_ch(ich)%fp_inun_days = 1.0
       !sd_ch(ich)%d50 = 1.0
       !sd_ch(ich)%bed_exp = 1.0
+      !select case (sd_ch(ich)%order)
+      !case (1)
+      !  sd_ch(ich)%pk_rto = 4.
+      !  sd_ch(ich)%bankfull_flo = 2.
+      !  sd_ch(ich)%w_yr = 0.04
+      !  sd_ch(ich)%vcr_coef = 0.4
+      !case (2)
+      !  sd_ch(ich)%pk_rto = 3.
+      !  sd_ch(ich)%bankfull_flo = 3.
+      !  sd_ch(ich)%w_yr = 0.04
+      !  sd_ch(ich)%vcr_coef = 0.5
+      !case (3)
+      !  sd_ch(ich)%pk_rto = 2.
+      !  sd_ch(ich)%bankfull_flo = 3.
+      !  sd_ch(ich)%w_yr = 0.04
+      !  sd_ch(ich)%vcr_coef = 0.5
+      !case (4)
+      !  sd_ch(ich)%pk_rto = 1.2
+      !  sd_ch(ich)%bankfull_flo = 2.
+      !  sd_ch(ich)%w_yr = 0.04
+      !  sd_ch(ich)%vcr_coef = 0.5
+      !case (5)
+      !  sd_ch(ich)%pk_rto = 0.5
+      !  sd_ch(ich)%bankfull_flo = 1.0
+      !  sd_ch(ich)%w_yr = 0.04
+      !  sd_ch(ich)%vcr_coef = 0.5
+      !end select
+      
       
       !! calculate channel sed and nutrient processes if inflow > 0
       if (ht1%flo > 1.e-6) then
@@ -207,13 +235,13 @@
       end if     ! florate_ob > 0.
 
       !! calc bank erosion
-      !sd_ch(ich)%vcr_coef = 1.
       
       !! new critical velocity function from Peter 10-26-2026
       sd_ch(ich)%cov = 1.0
       veg_fac = sd_ch(ich)%cov
-      cohes_fac = 0.87 * exp (0.0202 * sd_ch(ich)%ch_clay)
-      vel_cr = 0.8 * veg_fac * cohes_fac  !!jga - 0.5 could be the vcr factor not being used
+      cohes_fac = 0.265 * exp (0.021 * sd_ch(ich)%ch_clay)
+      vel_cr = sd_ch(ich)%vcr_coef * veg_fac * cohes_fac
+      sd_ch(ich)%vel_cr = vel_cr
       if (sd_ch(ich)%sinu <= 2.0) then
         vel_bend = sd_ch(ich)%sinu ** 0.38
       else
@@ -223,12 +251,10 @@
       
       !! bank erosion m/yr
       vel_bf = ch_rcurv(ich)%elev(2)%vel
-      sd_ch(ich)%w_yr = 0.02
       e_max = (sd_ch(ich)%w_yr * sd_ch(ich)%chw) / 3.65  !(3.65 * (1. - (vel_cr / (0.8 * vel_bf))))
       e_max = amax1 (0., e_max)
-      !e_max = 0.03
       v_vc = vel_rch / vel_cr
-      q_q1 = peakrate / (0.6 * ch_rcurv(ich)%elev(2)%flo_rate)
+      q_q1 = peakrate / (0.6 * bf_flow)
       vc_coef = 1. / (1. + exp(- 2. * (v_vc - 1.)))
       q_coef = 1. / (1. + exp(- 20. * (q_q1 - 1.)))
       ebank_m = e_max * vc_coef * q_coef
@@ -273,18 +299,14 @@
       !! calculate bed erosion
       !! no downcutting below equilibrium slope
       if (sd_ch(ich)%chs > 0.000001) then
-        !! calc critical shear and shear on bottom of channel
-        shear_btm_cr = sd_ch(ich)%d50
-        shear_btm = 9800. * rcurv%dep * sd_ch(ich)%chs   !! Pa = N/m^2 * m * m/m
-        !! critical shear function of d50
-        !sd_ch(ich)%d50 = 5.   !!jga
+        !! critical velocity - function of d50
         vel_cr = 0.293 * (sd_ch(ich)%d50) ** 0.5
         if (vel > vel_cr) then
           !! bed erosion m/yr
-          ebtm_m = 0.0001 * (vel / vel_cr) ** sd_ch(ich)%bed_exp
+          ebtm_m = 0.00001 * (vel / vel_cr) !** sd_ch(ich)%bed_exp
         end if
-        !! calc mass of sediment eroded -> t = m * width (m) * length (km) * 1000 m/km * bd (t/m3)
-        ebtm_t = 1000. * ebtm_m * sd_ch(ich)%chw * sd_ch(ich)%chl * sd_ch(ich)%ch_bd
+        !! calc mass of sediment eroded -> t = m * width (m) * length (km) * 1000 m/km * bd (t/m3) * 0.5 (of length)
+        ebtm_t = 500. * ebtm_m * sd_ch(ich)%chw * sd_ch(ich)%chl * sd_ch(ich)%ch_bd
       end if
       bed_ero%sed = sd_ch(ich)%wash_bed_fr * ebtm_t
       !! calculate associated nutrients

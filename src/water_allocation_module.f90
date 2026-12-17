@@ -47,7 +47,7 @@
         
       !! irrigation amount and irrigation operations number (irr.ops) if POU type is irr
       type pou_irrigation
-        integer :: hru_num = 0                  !number of nrus in the farm/district that are irrigated
+        integer :: hru_num = 0                  !number of hrus in the farm/district that are irrigated
         integer, dimension(:), allocatable :: hru                          !hru number
         character (len=25), dimension(:), allocatable :: dtbl_lum          !decision table name to set daily irrigation demand
         integer, dimension(:), allocatable :: dtbl_num                     !decision table number to set daily irrigation demand
@@ -283,10 +283,10 @@
         character(len=11) :: day      =   "       jday"
         character(len=12) :: mo       =   "         mon"
         character(len=12) :: day_mo   =   "         day"
-        character(len=12) :: yrc      =   "          yr"         
+        character(len=12) :: yrc      =   "          yr"   
+        character(len=12) :: iuse     =   "      number"      
         character(len=17) :: name     =   "     name        "
-        character(len=12) :: iuse     =   "         use"       
-        character (len=15) :: flo     =   "            flo"      !! ha-m         |volume of water
+        character (len=15) :: vol     =   "            vol"        !! m^3          |volume of water
         character (len=15) :: sed     =   "            sed"        !! metric tons  |sediment
         character (len=15) :: orgn    =   "           orgn"        !! kg N         |organic N
         character (len=15) :: sedp    =   "           sedp"        !! kg P         |organic P
@@ -312,9 +312,9 @@
     character (len=12) :: mo       =  "           "
     character (len=12) :: day_mo   =  "           "
     character (len=12) :: yrc      =  "           "   
-    character(len=17) :: name     =   "                "
     character(len=12) :: iuse     =   "           "
-    character (len=15) :: flo    =  "          m^3/s"        !! m^3/s        |volume of water
+    character(len=17) :: name     =   "                "
+    character (len=15) :: vol    =  "            m^3"        !! m^3          |volume of water
     character (len=15) :: sed    =  "           tons"        !! metric tons  |sediment
     character (len=15) :: orgn   =  "            kgN"        !! kg N         |organic N
     character (len=15) :: sedp   =  "            kgP"        !! kg P         |organic P
@@ -355,8 +355,8 @@
         character(len=12) :: yrc      =   "           " 
         character(len=12) :: ipou     =   "           "      
         character(len=17) :: name     =   "                 " 
-        character(len=17) :: duty     =   "             ha-m"
-        character(len=17) :: deliv    =   "            ha-m "    
+        character(len=17) :: duty     =   "             m^3 "
+        character(len=17) :: deliv    =   "            m^3 "    
      end type wallo_met_header_units
      type (wallo_met_header_units) :: wallo_met_hdr_units 
      !! wallo MET headers
@@ -366,11 +366,11 @@
         character(len=11) :: day      =   "       jday"
         character(len=12) :: mo       =   "         mon"
         character(len=12) :: day_mo   =   "         day"
-        character(len=12) :: yrc      =   "          yr" 
+        character(len=12) :: yrc      =   "          yr"  
+        character(len=12) :: ipou     =   "        ipou" 
         character(len=12) :: ipod     =   "        ipod"                                                 
-        character(len=17) :: duty     =   "        duty     "
-        character(len=17) :: deliv    =   "       deliv     "          
-        character (len=15) :: flo     =   "    flo          "        !! ha-m         |volume of water
+        character(len=17) :: duty     =   "        duty     "         
+        character (len=15) :: vol     =   "   vol_deliv     "        !! m^3         |volume of water
         character (len=15) :: sed     =   "    sed          "        !! metric tons  |sediment
         character (len=15) :: orgn    =   "    orgn         "        !! kg N         |organic N
         character (len=15) :: sedp    =   "    sedp         "        !! kg P         |organic P
@@ -396,10 +396,10 @@
         character(len=12) :: mo       =   "           "
         character(len=12) :: day_mo   =   "           "
         character(len=12) :: yrc      =   "           " 
-        character(len=12) :: ipod     =   "           "         
-        character(len=17) :: duty     =   "        ha-m     "
-        character(len=17) :: deliv    =   "        ha-m     "        
-        character (len=15) :: flo    =  "   m^3/s           "        !! m^3/s        |volume of water
+        character(len=12) :: ipou     =   "           "  
+        character(len=12) :: ipod     =   "           "        
+        character(len=17) :: duty     =   "        ha-m     "       
+        character (len=15) :: vol    =  "    m^3            "        !! m^3          |volume of water
         character (len=15) :: sed    =  "   tons            "        !! metric tons  |sediment
         character (len=15) :: orgn   =  "    kgN            "        !! kg N         |organic N
         character (len=15) :: sedp   =  "    kgP            "        !! kg P         |organic P
@@ -426,9 +426,10 @@
         character(len=11) :: day      =   "       jday"
         character(len=12) :: mo       =   "         mon"
         character(len=12) :: day_mo   =   "         day"
-        character(len=12) :: yrc      =   "          yr" 
+        character(len=12) :: yrc      =   "          yr"   
+        character(len=12) :: ipou     =   "        ipou"
         character(len=12) :: ipor     =   "        ipor"       
-        character (len=15) :: flo     =   "      flo        "        !! ha-m         |volume of water
+        character (len=15) :: vol     =   "      vol        "        !! m^3          |volume of water
         character (len=15) :: sed     =   "      sed        "        !! metric tons  |sediment
         character (len=15) :: orgn    =   "      orgn       "        !! kg N         |organic N
         character (len=15) :: sedp    =   "      sedp       "        !! kg P         |organic P
@@ -454,8 +455,9 @@
         character(len=12) :: mo       =   "           "
         character(len=12) :: day_mo   =   "           "
         character(len=12) :: yrc      =   "           " 
-        character(len=12) :: ipor     =   "           "         
-        character (len=15) :: flo    =  "     m^3/s         "        !! m^3/s        |volume of water
+        character(len=12) :: ipou     =   "           "  
+        character(len=12) :: ipor     =   "           "        
+        character (len=15) :: vol    =  "     m^3           "        !! m^3          |volume of water
         character (len=15) :: sed    =  "     tons          "        !! metric tons  |sediment
         character (len=15) :: orgn   =  "      kgN          "        !! kg N         |organic N
         character (len=15) :: sedp   =  "      kgP          "        !! kg P         |organic P

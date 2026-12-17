@@ -7,6 +7,10 @@
       use reservoir_module
       use time_module
       use recall_module
+      use hru_module
+      use plant_module
+      use soil_module
+      use organic_mineral_mass_module
       
       implicit none 
 
@@ -16,12 +20,15 @@
       integer :: pod_num                  !point of diversion number for each place of use number (ipou)
       integer :: pou_num                  !place of use number for each point of diversion number (ipou)
       integer :: j = 0              !none       |source (delivery) object number
+      !integer :: iihru = 0          !none       |hru number
+      integer :: iom = 0            !none       |pointer to outside source org-min concentrations in om_osrc.wal
       real :: res_min = 0.          !m3         |min reservoir volume for withdrawal
       real :: can_min = 0.          !m3         |min canal volume for withdrawal
       real :: cha_min = 0.          !m3         |minimum allowable flow in channel for withdrawal
       real :: wtow_min = 0.         !m3         |minimum allowable storage in water tower for withdrawal
       real :: rto = 0.              !none       |ratio of water withdrawn to available water in the PODl
       real :: wdraw_max = 0.        !m3         |maximum water that can be withdrawn
+      real :: duty_left = 0.        !m3         |amount of duty left after irrigation of each hru
         
       !! POD (source) object number from POD object
       j = pod(ipod)%typ_num
@@ -51,11 +58,12 @@
       case ("osrc")
         !! check if withdrawal takes storage below the minimum
         if (osrc_om(j)%flo > 0.) then
-          outflo_om = osrc_om(j)
-          outflo_om%flo = pou(ipou)%pod(pod_num)%frac * osrc_om(j)%flo * 86400.  !m3/s to m3/d
+          iom = osrc(j)%conc(1)%om_num
+          outflo_om = osrc_om(iom)
+          outflo_om%flo = pou(ipou)%pod(pod_num)%frac * osrc_om(iom)%flo * 86400.  !m3/s to m3/d
           !! convert concentration to mass
           call hyd_convert_conc_to_mass (outflo_om)
-          osrc(j)%wdraw = osrc(j)%wdraw + osrc_om(j)%flo
+          osrc(j)%wdraw = osrc(j)%wdraw + outflo_om%flo
         end if
       
       case ("wtow")
@@ -73,16 +81,64 @@
       case ("cha")
         !! can't compensate for channel flow
         if (wallo_comp == "n") then
-          cha_min = pou(ipou)%pod(pod_num)%const_min  !m3 = m3/s * 86400s/d
-          !! don't divert when flow is below the minimum - cha_min
-          if (ht2%flo > cha_min) then
-            rto = wdraw_max / ht2%flo
-            rto = Min(1., rto)
-            rto = Max(0., rto)
-            outflo_om = rto * ht2
-            ht2%flo = (1. - rto) * ht2%flo
+          cha_min = pou(ipou)%pod(pod_num)%const_min * 86400.     !m3 = m3/s * 86400s/d
+          
+          !! if irrigation, check every hru in the irrigation district
+          if (pou(ipou)%typ == "irr") then
+            duty_left = pou(ipou)%pod(ipod)%duty
+            outflo_om = hz
+            do ihru = 1, pou(ipou)%irr%hru_num
+              !! don't divert when flow is below the minimum - cha_min
+              if (ht2%flo > cha_min) then
+                !! duty remaing for the irrigation POU
+                wdraw_max = Min (irrig(ihru)%demand, duty_left)
+                rto = wdraw_max / ht2%flo
+                rto = Min(1., rto)
+                rto = Max(0., rto)
+                outflo_om = rto * ht2
+                duty_left = duty_left - wdraw_max
+                !! use irrig(ihru)%water calculated in wallo_pou_deliv
+                irrig(j)%applied = rto * irrig(ihru)%applied
+                irrig(j)%runoff = rto * irrig(j)%runoff
+                irrig(ihru)%water = rto * ht2
+                outflo_om = outflo_om + rto * ht2
+                ht2 = (1. - rto) * ht2
+                
+                !! no3, nh4, solp, orgn, and orgp to soil1(j)
+                  
+                !! rtb salt: irrigation salt mass accounting
+                !if(cs_db%num_salts > 0) then
+                !  jj = itrn !to avoid a compiler warning
+                !  call salt_irrig(iwallo,jj,j)
+                !endif
+                  
+                !!rtb cs: irrigation constituent mass accounting
+                !if(cs_db%num_cs > 0) then
+                !  jj = itrn !to avoid a compiler warning
+                !  call cs_irrig(iwallo,jj,j)
+                !endif
+              
+                !! add irrigation to yearly sum for dtbl conditioning jga6-25
+                hru(j)%irr_yr = hru(j)%irr_yr + irrig(j)%applied
+            
+                if (pco%mgtout == "y") then
+                  write (2612, *) j, time%yrc, time%mo, time%day_mo, "WATER ALLO", "IRRIGATE", phubase(j),  &
+                       pcom(j)%plcur(1)%phuacc, soil(j)%sw, pl_mass(j)%tot(1)%m, pl_mass(j)%abg_rsd_tot%m,      &
+                       sol_sumno3(j), sol_sumsolp(j), irrig(j)%applied
+                end if
+              end if
+            end do
+          else
+            !! don't divert when flow is below the minimum - cha_min
+            if (ht2%flo > cha_min) then
+              rto = wdraw_max / ht2%flo
+              rto = Min(1., rto)
+              rto = Max(0., rto)
+              outflo_om = rto * ht2
+              ht2%flo = (1. - rto) * ht2%flo
+            end if
           end if
-        end if
+        end if       !wallo_comp == "n"
           
       !! canal source
       case ("can")

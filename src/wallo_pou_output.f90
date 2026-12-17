@@ -26,14 +26,14 @@
       
       !! daily print      
       if (pco%water_allo%d == "y") then
-        write (3410,*) time%day, time%mo, time%day_mo, time%yrc, ipou,                  &
+        write (3410,*) time%day, time%mo, time%day_mo, time%yrc, ipod,                  &
             pou(ipou)%name, poud_met(ipou)%duty_tot%duty, poud_met(ipou)%duty_tot%deliv
         do ipod = 1, pou(ipou)%pods
-          write (3418,*) time%day, time%mo, time%day_mo, time%yrc, ipod, poud_met(ipou)%pod(ipod)%duty, &
-              poud_met(ipou)%pod(ipod)%deliv, poud_om(ipou)%pod(ipod)
+          write (3418,*) time%day, time%mo, time%day_mo, time%yrc, ipou, ipod, poud_met(ipou)%pod(ipod)%duty, &
+              poud_om(ipou)%pod(ipod)
         end do
         do ipor = 1, pou(ipou)%pors
-          write (3426,*) time%day, time%mo, time%day_mo, time%yrc, ipor, poud_om(ipou)%por(ipor)
+          write (3426,*) time%day, time%mo, time%day_mo, time%yrc, ipou, ipor, poud_om(ipou)%por(ipor)
         end do
 
         if (pco%csvout == "y") then
@@ -42,7 +42,7 @@
             poud_met(ipou)%duty_tot%deliv
           do ipod = 1, pou(ipou)%pods
             write (3422,'(*(G0.6,:","))')  ipod, poud_met(ipou)%pod(ipod)%duty,        &
-              poud_met(ipou)%pod(ipod)%deliv, poud_om(ipou)%pod(ipod)
+              poud_om(ipou)%pod(ipod)
           end do
           do ipor = 1, pou(ipou)%pors
             write (3430,'(*(G0.6,:","))') ipor, poud_om(ipou)%por(ipor)
@@ -66,6 +66,7 @@
       end if    !! daily print
 
       !! monthly print
+      if (time%end_mo == 1) then
       !! sum monthly POD and POR organic-mineral for yearly
       pouy_met(ipou)%duty_tot%duty = pouy_met(ipou)%duty_tot%duty + poum_met(ipou)%duty_tot%duty
       pouy_met(ipou)%duty_tot%deliv = pouy_met(ipou)%duty_tot%deliv + poum_met(ipou)%duty_tot%deliv
@@ -80,16 +81,15 @@
         pouy_om(ipou)%por(ipor) = pouy_om(ipou)%por(ipor) + poum_om(ipou)%por(ipor)
       end do 
       
-      if (time%end_mo == 1) then
       if (pco%water_allo%m == "y") then
         write (3411,*)time%day, time%mo, time%day_mo, time%yrc, ipou,          &
             pou(ipou)%name, poum_met(ipou)%duty_tot%duty, poum_met(ipou)%duty_tot%deliv
         do ipod = 1, pou(ipou)%pods
-          write (3419,*) time%day, time%mo, time%day_mo, time%yrc, ipod, poum_met(ipou)%pod(ipod)%duty, &
-              poum_met(ipou)%pod(ipod)%deliv, poum_om(ipou)%pod(ipod)
+          write (3419,*) time%day, time%mo, time%day_mo, time%yrc, ipou, ipod, poum_met(ipou)%pod(ipod)%duty, &
+              poum_om(ipou)%pod(ipod)
         end do
         do ipor = 1, pou(ipou)%pors
-          write (3427,*) time%day, time%mo, time%day_mo, time%yrc, ipor, poum_om(ipou)%por(ipor)
+          write (3427,*) time%day, time%mo, time%day_mo, time%yrc, ipou, ipor, poum_om(ipou)%por(ipor)
         end do
 
         if (pco%csvout == "y") then
@@ -97,11 +97,11 @@
             time%yrc, ipou, pou(ipou)%name, poum_met(ipou)%duty_tot%duty,              &
             poum_met(ipou)%duty_tot%deliv
           do ipod = 1, pou(ipou)%pods
-            write (3423,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, ipod, poum_met(ipou)%pod(ipod)%duty, &
-              poum_met(ipou)%pod(ipod)%deliv, poum_om(ipou)%pod(ipod)
+            write (3423,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, ipou, ipod, poum_met(ipou)%pod(ipod)%duty, &
+              poum_om(ipou)%pod(ipod)
           end do
           do ipor = 1, pou(ipou)%pors
-            write (3431,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, ipor, poum_om(ipou)%por(ipor)
+            write (3431,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, ipou, ipor, poum_om(ipou)%por(ipor)
           end do
         end if
       end if
@@ -143,11 +143,11 @@
         write (3412,*) time%day, time%mo, time%day_mo, time%yrc, ipou,         &
             pou(ipou)%name, pouy_met(ipou)%duty_tot%duty, pouy_met(ipou)%duty_tot%deliv
         do ipod = 1, pou(ipou)%pods
-          write (3420,*) time%day, time%mo, time%day_mo, time%yrc, ipod, pouy_met(ipou)%pod(ipod)%duty, &
-              pouy_met(ipou)%pod(ipod)%deliv, pouy_om(ipou)%pod(ipod)
+          write (3420,*) time%day, time%mo, time%day_mo, time%yrc, ipou, ipod, pouy_met(ipou)%pod(ipod)%duty, &
+              pouy_om(ipou)%pod(ipod)
         end do
         do ipor = 1, pou(ipou)%pors
-          write (3428,*) time%day, time%mo, time%day_mo, time%yrc, ipor, pouy_om(ipou)%por(ipor)
+          write (3428,*) time%day, time%mo, time%day_mo, time%yrc, ipou, ipor, pouy_om(ipou)%por(ipor)
         end do
 
         if (pco%csvout == "y") then
@@ -155,11 +155,11 @@
             time%yrc, ipou, pou(ipou)%name, pouy_met(ipou)%duty_tot%duty,              &
             pouy_met(ipou)%duty_tot%deliv
           do ipod = 1, pou(ipou)%pods
-            write (3424,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, ipod, pouy_met(ipou)%pod(ipod)%duty, &
-              pouy_met(ipou)%pod(ipod)%deliv, pouy_om(ipou)%pod(ipod)
+            write (3424,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, ipou, ipod, pouy_met(ipou)%pod(ipod)%duty, &
+              pouy_om(ipou)%pod(ipod)
           end do
           do ipor = 1, pou(ipou)%pors
-            write (3432,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, ipor, pouy_om(ipou)%por(ipor)
+            write (3432,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, ipou, ipor, pouy_om(ipou)%por(ipor)
           end do
         end if
         
@@ -171,7 +171,7 @@
         do ipod = 1, pou(ipou)%pods
           pouy_om(ipou)%pod(ipod) = hz
           pouy_met(ipou)%pod(ipod)%duty = 0.
-          poum_met(ipou)%pod(ipod)%deliv = 0.
+          pouy_met(ipou)%pod(ipod)%deliv = 0.
         end do 
         do ipor = 1, pou(ipou)%pors
           pouy_om(ipou)%por(ipor) = hz
@@ -198,11 +198,11 @@
         write (3413,*) time%day, time%mo, time%day_mo, time%yrc, ipou,         &
             pou(ipou)%name, poua_met(ipou)%duty_tot%duty, poua_met(ipou)%duty_tot%deliv
         do ipod = 1, pou(ipou)%pods
-          write (3421,*) time%day, time%mo, time%day_mo, time%yrc, ipod, poua_met(ipou)%pod(ipod)%duty, &
-              poua_met(ipou)%pod(ipod)%deliv, poua_om(ipou)%pod(ipod)
+          write (3421,*) time%day, time%mo, time%day_mo, time%yrc, ipou, ipod, poua_met(ipou)%pod(ipod)%duty, &
+              poua_om(ipou)%pod(ipod)
         end do
         do ipor = 1, pou(ipou)%pors
-          write (3429,*) time%day, time%mo, time%day_mo, time%yrc, ipor, poua_om(ipou)%por(ipor)
+          write (3429,*) time%day, time%mo, time%day_mo, time%yrc, ipou, ipor, poua_om(ipou)%por(ipor)
         end do
 
         if (pco%csvout == "y") then
@@ -210,11 +210,11 @@
             time%yrc, ipou, pou(ipou)%name, poua_met(ipou)%duty_tot%duty,              &
             poua_met(ipou)%duty_tot%deliv
           do ipod = 1, pou(ipou)%pods
-            write (3425,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, ipod, poua_met(ipou)%pod(ipod)%duty, &
-              poua_met(ipou)%pod(ipod)%deliv, poua_om(ipou)%pod(ipod)
+            write (3425,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, ipou, ipod, poua_met(ipou)%pod(ipod)%duty, &
+              poua_om(ipou)%pod(ipod)
           end do
           do ipor = 1, pou(ipou)%pors
-            write (3433,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, ipor, poua_om(ipou)%por(ipor)
+            write (3433,'(*(G0.6,:","))') time%day, time%mo, time%day_mo, time%yrc, ipou, ipor, poua_om(ipou)%por(ipor)
           end do
         end if
       end if

@@ -92,6 +92,7 @@
       real :: p_factor = 0.
       real :: cn_prev = 0.
       real :: stor_m3 = 0.
+      real :: dmd_mm = 0.                  !mm       |irrigation demand in mm for the day
       character(len=1) :: action = ""      !         |
       character(len=40) :: lu_prev = ""    !         |
       character(len=40) :: snow_prev = ""  !         |
@@ -167,6 +168,11 @@
               end if
             endif
 
+            !! set applied andrunoff at demand rate - water allocation will adjust if < demand is applied
+            dmd_mm = irrig(j)%demand / (hru(j)%area_ha * 10.)
+            irrig(j)%applied = dmd_mm * irrop_db(irrop)%eff * (1. - irrop_db(irrop)%surq)
+            irrig(j)%runoff = dmd_mm * irrop_db(irrop)%eff * irrop_db(irrop)%surq
+              
           ! Jose 2025 - add for recording reservoir irrigation demand (future plan is to fully integrate in water allocation module)
           case ("res_irr_dmd")
             ipl = 1
@@ -245,7 +251,7 @@
             j = ob_cur       ! hru number
             
             irrop = d_tbl%act_typ(iac)      ! irrigation application type in irr.ops
-            
+            !irr_mm = irrig(j)%applied / (hru(j)%area_ha * 10.)
             if (d_tbl%act(iac)%name=='ponding') then !paddy irrigation
               hru(j)%irr_hmax = d_tbl%act(iac)%const !mm
               hru(j)%irr_hmin = d_tbl%act(iac)%const2 !mm

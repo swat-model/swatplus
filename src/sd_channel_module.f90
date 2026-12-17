@@ -214,6 +214,7 @@
         real :: stor_dis_01bf = 0.  !hr         |storage time constant at 0.1*bankfull
         real :: stor_dis_bf = 0.    !hr         |storage time constant at bankfull
         real :: fp_km2 = 0.         !km2        |flood plain area of channel
+        real :: vel_cr = 0.         !m/s        |critical velocity to initiate erosion of channel bed and banks
         type (muskingum_parameters) :: msk
         type (floodplain_parameters) :: fp
         real, dimension (:), allocatable :: kd      !           |aquatic mixing velocity (diffusion/dispersion)-using mol_wt
@@ -501,7 +502,8 @@
           character(len=12) :: day_mo     =  "        day "
           character(len=12) :: yrc        =  "         yr "
           character(len=12) :: iord       =  "        iord"
-          character(len=12) :: ob_days    =  "     ob_days"
+          character(len=12) :: num_ch     =  "      num_ch"
+          character(len=12) :: num_obd    =  "  num_ob_days"
           character(len=12) :: ebank_t    =  "   ebank_t      "          
           character(len=16) :: ebtm_t     =  "      ebtm_t    "
           character(len=16) :: ebank_m    =  "     ebank_m    "
@@ -517,7 +519,8 @@
           character(len=12) :: day_mo     =  "            "
           character(len=12) :: yrc        =  "            "
           character(len=12) :: iord       =  "            "
-          character(len=12) :: ob_days    =  "        days"
+          character(len=12) :: num        =  "            "
+          character(len=12) :: num_obd    =  "     days   "
           character(len=12) :: ebank_t    =  "     tons       "          
           character(len=16) :: ebtm_t     =  "       tons     "
           character(len=16) :: ebank_m    =  "          m     "
@@ -535,12 +538,16 @@
           character(len=12) :: day_mo     =  "        day "
           character(len=12) :: yrc        =  "         yr "
           character(len=12) :: ichan      =  "       ichan"
+          character(len=12) :: order      =  "       order"
           character(len=20) :: ob         =  "                  ob"
           character(len=20) :: obnam      =  "                name"
+          character(len=16) :: area       =  "        area     " 
           character(len=16) :: wid        =  "        wid     " 
-          character(len=16) :: dep        =  "        dep     " 
+          character(len=16) :: dep        =  "        dep     "  
+          character(len=16) :: slope      =  "        slope   " 
+          character(len=16) :: vel_cr     =  "        vel_cr  " 
           character(len=16) :: fp_km2     =  "    fp_km2      "
-          character(len=12) :: ob_days    =  "     ob_days"
+          character(len=12) :: num_obd    =  "  num_ob_days"
           character(len=12) :: ebank_t    =  "   ebank_t      "          
           character(len=16) :: ebtm_t     =  "      ebtm_t    "
           character(len=16) :: ebank_m    =  "     ebank_m    "
@@ -556,12 +563,16 @@
           character(len=12) :: day_mo     =  "            "
           character(len=12) :: yrc        =  "            "
           character(len=12) :: ichan      =  "            "
+          character(len=12) :: order      =  "            "
           character(len=20) :: ob         =  "                    "
           character(len=20) :: obnam      =  "                    "
+          character(len=16) :: area       =  "         ha     " 
           character(len=16) :: wid        =  "          m     " 
-          character(len=16) :: dep        =  "          m     " 
+          character(len=16) :: dep        =  "          m     "  
+          character(len=16) :: slope      =  "         m/m    " 
+          character(len=16) :: vel_cr     =  "         m/s    " 
           character(len=16) :: fp_km2     =  "     km2        "
-          character(len=12) :: ob_days    =  "        days"
+          character(len=12) :: num_obd    =  "     days   "
           character(len=12) :: ebank_t    =  "     tons       "          
           character(len=16) :: ebtm_t     =  "       tons     "
           character(len=16) :: ebank_m    =  "          m     "
@@ -739,6 +750,7 @@
           !cho2%fp_km2 = cho1%fp_km2 / cho1%num
         !end if
         if (nch > 0) then
+          cho2%ob_days = cho1%ob_days / nch
           cho2%ebank_m = cho1%ebank_m / nch
           cho2%ebtm_m = cho1%ebtm_m / nch
           cho2%fp_mm = cho1%fp_mm / nch
