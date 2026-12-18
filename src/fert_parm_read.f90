@@ -71,20 +71,34 @@
           !! can be k, s, carriers or water, so the sum cannot show missing carbon.
           !! fertilizer.frt now holds mineral fertilizer only; org_n means
           !! urea-type (amide) n and org_p should be 0 (see pl_fert.f90).
-          !! manures and organic fertilizers belong in manure_om.frt / manu.
+          !!! manures and organic fertilizers belong in manure_om.frt / manu.
+          !! manures and organic fertilizers belong in manure_db.frt / manu: a manu
+          !! operation finds its product by name in manure_db.frt (read_mgtops), and
+          !! that row's org_min column names its composition in manure_om.frt.
           if (fertdb(it)%forgn > 0.466) then
+            !write (9001,*) "WARNING: fertilizer.frt entry ", trim(fertdb(it)%fertnm),         &
+            !  " has org_n =", fertdb(it)%forgn, ". org_n is urea-type N and urea is only",    &
+            !  " 46.6% N, so this cannot be a mineral fertilizer. If it is a manure or",       &
+            !  " organic fertilizer, move it to manure_om.frt (which has fcbn) and apply it",  &
+            !  " with a manu operation instead of fert."
             write (9001,*) "WARNING: fertilizer.frt entry ", trim(fertdb(it)%fertnm),         &
               " has org_n =", fertdb(it)%forgn, ". org_n is urea-type N and urea is only",    &
               " 46.6% N, so this cannot be a mineral fertilizer. If it is a manure or",       &
-              " organic fertilizer, move it to manure_om.frt (which has fcbn) and apply it",  &
-              " with a manu operation instead of fert."
+              " organic fertilizer, add it to manure_db.frt, with its composition (incl.",    &
+              " fcbn) in manure_om.frt named in the org_min column, and apply it with a",     &
+              " manu operation instead of fert."
           end if
           if (fertdb(it)%forgp > 0.) then
+            !write (9001,*) "WARNING: fertilizer.frt entry ", trim(fertdb(it)%fertnm),         &
+            !  " has org_p =", fertdb(it)%forgp, ". Mineral fertilizers carry no organic P,",  &
+            !  " so this is probably a manure or organic fertilizer. Move it to",              &
+            !  " manure_om.frt (which has fcbn) and apply it with a manu operation instead",   &
+            !  " of fert."
             write (9001,*) "WARNING: fertilizer.frt entry ", trim(fertdb(it)%fertnm),         &
               " has org_p =", fertdb(it)%forgp, ". Mineral fertilizers carry no organic P,",  &
-              " so this is probably a manure or organic fertilizer. Move it to",              &
-              " manure_om.frt (which has fcbn) and apply it with a manu operation instead",   &
-              " of fert."
+              " so this is probably a manure or organic fertilizer. Add it to",               &
+              " manure_db.frt, with its composition (incl. fcbn) in manure_om.frt named in",  &
+              " the org_min column, and apply it with a manu operation instead of fert."
           end if
         end do
        exit
