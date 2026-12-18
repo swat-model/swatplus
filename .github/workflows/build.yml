@@ -50,6 +50,24 @@ jobs:
          name: release_tag
          path: v.txt
 
+     # Create the release once, before the build matrix starts, so that
+     # every matrix job can attach its own zip file as soon as it is done.
+     - name: Create release
+       if: startsWith(github.ref, 'refs/tags/')
+       env:
+         GH_TOKEN: ${{ github.token }}
+         TAG: ${{ github.ref_name }}
+       run: |
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists."
+          else
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" \
+              --title "$(cat v.txt)" \
+              --prerelease \
+              --generate-notes \
+              --verify-tag
+          fi
+
 ##### Build swat with GNU
   build-gnu:
     runs-on: ${{ matrix.os }}
@@ -60,7 +78,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-26, macos-15-intel]
         toolchain:
           - {compiler: gcc, version: 13}
 
@@ -74,6 +92,13 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: '${{ github.event.inputs.rev }}'
+
+      - name: Download version
+        uses: actions/download-artifact@v4
+        with:
+          name: release_tag
 
       - name: Build SWAT+
         id: build_exe
@@ -81,7 +106,7 @@ jobs:
           echo ${{ env.FC }}
           cmake --version
 
-          RELEASE_VERSION=${GITHUB_REF#refs/*/}
+          RELEASE_VERSION=`cat v.txt`
           os="$RUNNER_OS"
           e="build/swatplus-*"
           gen="Unix"
@@ -131,8 +156,18 @@ jobs:
       - name: upload
         uses: actions/upload-artifact@v4
         with:
-          name: gnu-${{ steps.build_exe.outputs.os }}
+          name: gnu-${{ matrix.os }}
           path: ${{ steps.build_exe.outputs.exez }}
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release upload "$TAG" "${{ steps.build_exe.outputs.exez }}" \
+            -R "$GITHUB_REPOSITORY" --clobber
 
 
 ##### Build with Intel (ifx. ifort)
@@ -146,17 +181,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-        # os: [ubuntu-latest, windows-latest, macos-latest]
-        
+        os: [ubuntu-latest, windows-latest, macos-26, macos-15-intel]
+
         toolchain:
           - {compiler: intel, version: '2025.2'}
           - {compiler: intel-classic, version: '2021.9'}
         exclude:
-          - os: macos-latest
+          - os: macos-26
             toolchain: {compiler: intel, version: '2025.2'}
-          # - os: windows-latest
-          #   toolchain: {compiler: intel-classic, version: '2021.9'}
+          - os: macos-15-intel
+            toolchain: {compiler: intel, version: '2025.2'}
+          - os: windows-latest
+            toolchain: {compiler: intel-classic, version: '2021.9'}
           - os: ubuntu-latest
             toolchain: {compiler: intel-classic, version: '2021.9'}
 
@@ -167,6 +203,10 @@ jobs:
           ref: '${{ github.event.inputs.rev }}'
         #   fetch-tags: true
         #   fetch-depth: 0
+
+      - name: MSVC environment (ifx on Windows needs the MSVC linker)
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
 
       - name: Install Compiler
         uses: fortran-lang/setup-fortran@v1
@@ -198,8 +238,11 @@ jobs:
               -D CMAKE_BUILD_TYPE=Release
             e="build/swatplus-*"
           elif [ "$RUNNER_OS" == "Windows" ]; then
-            cmake -B build -G "MinGW Makefiles" \
+            # static Intel Fortran + MSVC runtimes (/libs:static /threads),
+            # so the exe runs without oneAPI or VC++ redistributables installed
+            cmake -B build -G Ninja \
               -D CMAKE_Fortran_COMPILER=${{ env.FC }} \
+              -D CMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded \
               -D TAG=$RELEASE_VERSION \
               -D CMAKE_BUILD_TYPE=Release
             e="build/swatplus-*.exe"
@@ -218,9 +261,9 @@ jobs:
           # compile
           cmake --build build --parallel 4
 
-          exebase=`basename -s .exe build/swatplus-*`
-          exez="${exebase}.zip"
           exe=`ls $e`
+          exebase=`basename -s .exe $exe`
+          exez="${exebase}.zip"
 
           echo $exe
           echo $exez
@@ -249,69 +292,15 @@ jobs:
       - name: upload
         uses: actions/upload-artifact@v4
         with:
-          name: intel-${{ steps.build_exe.outputs.os }}
+          name: intel-${{ matrix.os }}
           path: ${{ steps.build_exe.outputs.exez }}
 
-##### Create a new release with all zip files
-  release:
-    name: Release
-    runs-on: ubuntu-latest
-    needs: [ build-gnu, build-intel ]
-
-    steps:
-    - name: Download GNU Linux
-      uses: actions/download-artifact@v4
-      with:
-        name: gnu-Linux
-
-    - name: Download GNU Windows
-      uses: actions/download-artifact@v4
-      with:
-        name: gnu-Windows
-
-    - name: Download GNU macOS
-      uses: actions/download-artifact@v4
-      with:
-        name: gnu-macOS
-
-    - name: Download Intel Linux
-      uses: actions/download-artifact@v4
-      with:
-        name: intel-Linux
-
-    # - name: Download Intel Windows
-    #   uses: actions/download-artifact@v4
-    #   with:
-    #     name: intel-Windows
-
-    - name: Download Intel macOS
-      uses: actions/download-artifact@v4
-      with:
-        name: intel-macOS
-
-    - name: Download version
-      uses: actions/download-artifact@v4
-      with:
-        name: release_tag
-
-    - name: Read version
-      id: read_ver
-      run: |
-        RELEASE_VERSION=`cat v.txt`
-        echo "rv=$RELEASE_VERSION" >> $GITHUB_OUTPUT
-
-    - name: Release
-      uses: softprops/action-gh-release@v2
-      if: startsWith(github.ref, 'refs/tags/')
-      with:
-        token: ${{ github.token }}
-        # tag_name:  ${{ github.event.release.tag_name }}
-        prerelease: true
-        draft: false
-        # name:  ${{ github.event.release.tag_name }}
-        name:  ${{ steps.read_ver.outputs.rv }}
-        files: swatplus-*
-        generate_release_notes: true
-
-
-
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release upload "$TAG" "${{ steps.build_exe.outputs.exez }}" \
+            -R "$GITHUB_REPOSITORY" --clobber
