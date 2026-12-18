@@ -1,4 +1,4 @@
-      subroutine res_hydro (jres, id, pvol_m3, evol_m3)
+      subroutine res_hydro (jres, id, pvol_m3, evol_m3, weir_hgt)
 
       use reservoir_data_module
       use reservoir_module
@@ -16,6 +16,7 @@
       
       real,  intent (in) :: pvol_m3
       real,  intent (in) :: evol_m3
+      real,  intent (in) :: weir_hgt     !m         |weir crest height above the bottom (res_ob or wet_ob, from the caller)
       integer,  intent (in) :: jres             !none      |hru number
       integer :: iweir = 0         !none      |weir ID 
       integer :: nstep = 0         !none      |counter
@@ -191,7 +192,7 @@
               !! release based on weir equation
               iweir = d_tbl%act_typ(iac)
               res_h = vol / wsa1     !m
-              hgt_above = max(0., res_h - wet_ob(jres)%weir_hgt)    !m
+              hgt_above = max(0., res_h - weir_hgt)    !m
               if (nstep>1) then !subdaily time interval Jaehak 2025
 
                 !---------------------------------------------------------------------------------------------------------------
@@ -216,7 +217,7 @@
                     vol = vol - qout
                   end if
                   res_h = vol / wsa1 !m
-                  hgt_above = max(0.,res_h - wet_ob(jres)%weir_hgt)  !m Jaehak 2022
+                  hgt_above = max(0.,res_h - weir_hgt)  !m Jaehak 2022
                   if (vol_above<=0.001.or.hgt_above<=0.0001) exit
                 end do
               endif

@@ -141,7 +141,7 @@
 
                   !! Retrospective information -> Inflow and irrigation demand memory of the reservoir
 
-          call res_hydro (jres, irel, pvol_m3, evol_m3)
+          call res_hydro (jres, irel, pvol_m3, evol_m3, weir_hgt)
           
           !! new lag to smooth condition jumps (volume or month conditions)
           alpha_up = Exp(-res_ob(jres)%lag_up)
