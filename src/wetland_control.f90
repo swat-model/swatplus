@@ -187,7 +187,7 @@
         wbody => wet(j)
         wbody_wb => wet_wat_d(j)
         call conditions (j, irel)
-        call res_hydro (j, irel, pvol_m3, evol_m3)
+        call res_hydro (j, irel, pvol_m3, evol_m3, weir_hgt)
         !! subtract outflow from wetland storage (similar to res_control)
         wet(j)%flo = max(0., wet(j)%flo - ht2%flo)
       end if
