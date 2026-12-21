@@ -958,7 +958,8 @@
               res_ob(j)%weir_hgt = d_tbl%act(iac)%const / 1000.
             end if
             if (pco%mgtout == "y") then
-              write (2612, *) j, time%yrc, time%mo, time%day_mo, d_tbl%act(iac)%name, "RESET WEIR HEIGHT (m)", wet_ob(j)%weir_hgt
+              write (2612, *) j, time%yrc, time%mo, time%day_mo, d_tbl%act(iac)%name,          &
+                "RESET WEIR HEIGHT (m)", d_tbl%act(iac)%const / 1000.
             end if
            
           !puddling operation for rice paddies
