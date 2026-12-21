@@ -1856,7 +1856,7 @@ mgt_05                              394         0
                                                     skip          0          0      0        null        null         0   													
                                                     till          3         31    0.0     fldcult        null     0.000
 												    fert          4         16    0.0        null      elem_n    38.300
-										            fert          4         22    0.0        null     8_46_00   100.000																
+										            fert          4         22    0.0        null    18_46_00   100.000																
                                                     plnt          5          5    0.0        corn        null         0
                                                     fert          6         11    0.0        null      elem_n   151.200													
 				                                    harv         11          5    0.0        null     residue     1.000									
