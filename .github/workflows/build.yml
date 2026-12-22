@@ -295,8 +295,9 @@ jobs:
           name: intel-${{ matrix.os }}
           path: ${{ steps.build_exe.outputs.exez }}
 
+      # both macOS runners build the same x86_64 ifort zip: attach the one from the Intel runner
       - name: Release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') && matrix.os != 'macos-26'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
