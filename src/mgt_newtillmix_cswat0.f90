@@ -62,6 +62,9 @@
       real :: mix_bd
       logical :: bio_mix_event
 
+      npmx = cs_db%num_pests
+      !! start each tillage with no mixed pesticide - csmix is a module variable
+      if (npmx > 0) csmix%pest(:) = 0.
       mix_mn = mnz
       mix_mp = mpz
       mix_org%tot = orgz
@@ -167,12 +170,9 @@
           end do
 
           !! mix pesticides
-          if (cs_db%num_pests > 0) then
-            csmix%pest(:) = 0.
-            do k = 1, cs_db%num_pests
-              csmix%pest(k) = csmix%pest(k) + cs_soil(jj)%ly(l)%pest(k) * frac_mixed
-            end do
-          end if
+          do k = 1, npmx
+            csmix%pest(k) = csmix%pest(k) + cs_soil(jj)%ly(l)%pest(k) * frac_mixed
+          end do
           
           mix_org%hact = mix_org%hact + frac_mixed * soil1(jj)%hact(l)
           mix_org%hsta = mix_org%hsta + frac_mixed * soil1(jj)%hsta(l)

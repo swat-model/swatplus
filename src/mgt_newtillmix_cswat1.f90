@@ -65,6 +65,8 @@
       logical :: bio_mix_event
 
       npmx = cs_db%num_pests
+      !! start each tillage with no mixed pesticide - csmix is a module variable
+      if (npmx > 0) csmix%pest(:) = 0.
       mix_mn = mnz
       mix_mp = mpz
       mix_org%tot = orgz
