@@ -219,6 +219,9 @@
           ch_trans%no3 = ch_trans%orgn
           ht2%orgn = ht1%orgn + ch_trans%orgn
           ht2%no3 = ht1%no3 - ch_trans%no3
+          !! this rule has no ammonia and no nitrite: both leave as they came in, so that no nitrogen is made or lost
+          ht2%nh3 = ht1%nh3
+          ht2%no2 = ht1%no2
           
           conc_chng = 1. - exp(-sd_ch(ich)%p_sol_part * rcurv%ttime)
           ch_trans%sedp = conc_chng * ht1%sedp
