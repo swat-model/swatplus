@@ -36,7 +36,9 @@
       use organic_mineral_mass_module
       use hydrograph_module, only : sp_ob
       use constituent_mass_module
+      use maximum_data_module
       use output_ls_pathogen_module
+      use input_file_module, only : in_init
       
       implicit none
 
@@ -49,6 +51,9 @@
       real :: pl_frac = 0.      !0-1       |fraction of the plant pathogen placed on each plant
       real :: lai_sum_local = 0. !m2/m2    |sum of the HRU's plant LAI at the start
 
+      !! with no path_hru.ini sets every HRU starts with no pathogens (below); say so once
+      if (db_mx%path_ini == 0) write (9001,*) "NOTE: no path_hru.ini set (file.cio: ", trim(in_init%path_soil),  &
+        "); initial pathogens in HRUs start at zero"
       do ihru = 1, sp_ob%hru  
         !! allocate pathogens
         mpath = cs_db%num_paths
@@ -67,7 +72,8 @@
 
         isp_ini = hru(ihru)%dbs%soil_plant_init
         ipath_db = sol_plt_ini(isp_ini)%path
-        if (mpath > 0) then
+        !! with no path_hru.ini sets (the file is absent or empty) the HRU's initial pathogens stay zero
+        if (mpath > 0 .and. db_mx%path_ini > 0) then
           !! pcom%lai_sum is first set by pl_community on day 1, so sum the plants' LAI here, as pest_apply does
           lai_sum_local = 0.
           do ipl = 1, pcom(ihru)%npl
