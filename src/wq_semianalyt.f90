@@ -42,13 +42,15 @@
       real :: yy = 0.
       real :: wq_semianalyt
 
-    !! if time of residence in reach is less than or eq to timestep, tres is too
-    !! small (or zero) for the analytic solution -- 1./tres divides by zero. MJW 2023
-      if (tres <= tdel) then
+    !! if time of residence in reach is zero or nearly so (a tenth of a second),
+    !! the analytic solution cannot be used -- 1./tres divides by zero. MJW 2023
+      if (tres <= 1.e-6) then
         wq_semianalyt = cint
       else
         help1 = 1. / tres - prock
         help2 = exp_w(-tdel * help1)
+        !! so small that nothing is left of cprev; its product would underflow
+        if (help2 < 1.e-20) help2 = 0.
         help3 = cint / tres + term_m
         help4 = help3 / help1
         term1 = cprev * help2
